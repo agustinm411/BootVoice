@@ -21,10 +21,27 @@ type Device struct {
 	Name    string
 	volCtl  string // control que se usa para el volumen
 	outCtls []string
+	pcmName string // PCM dado por UCM, si lo hay
+	// Log describe lo hecho (perfil UCM...), para el registro de diagnóstico.
+	Log []string
+}
+
+// UCM indica si la salida usa un PCM dado por un perfil UCM.
+func (d *Device) UCM() bool { return d.pcmName != "" }
+
+// DropUCM vuelve al PCM directo de la tarjeta (si el de UCM no funciona).
+func (d *Device) DropUCM() {
+	d.Log = append(d.Log, "ucm: el PCM "+d.pcmName+" falló; se usa el directo")
+	d.pcmName = ""
 }
 
 // ALSA devuelve el nombre de dispositivo para aplay.
-func (d *Device) ALSA() string { return fmt.Sprintf("plughw:%d,%d", d.Card, d.PCM) }
+func (d *Device) ALSA() string {
+	if d.pcmName != "" {
+		return d.pcmName
+	}
+	return fmt.Sprintf("plughw:%d,%d", d.Card, d.PCM)
+}
 
 var reCard = regexp.MustCompile(`^\s*(\d+)\s+\[[^\]]*\]:\s*(.*)$`)
 
@@ -92,7 +109,7 @@ var outNames = []string{"Master", "PCM", "Speaker", "Headphone", "Front", "Line 
 
 // Init detecta la tarjeta, quita el mute y fija el volumen inicial (0–100).
 func Init(volume int) (*Device, error) {
-	pcms, _, err := findPCMs()
+	pcms, cards, err := findPCMs()
 	if err != nil {
 		return nil, err
 	}
@@ -101,6 +118,18 @@ func Init(volume int) (*Device, error) {
 	}
 	p := pcms[0]
 	d := &Device{Card: p.card, PCM: p.dev, Name: p.name}
+	var u *ucmSetup
+	if usesUCM(cards[p.card]) {
+		u = setupUCM(p.card)
+		if u != nil {
+			d.Log = append(d.Log, u.Log...)
+			if u.PCM != "" {
+				d.pcmName = plugPCM(u.PCM)
+			}
+		} else {
+			d.Log = append(d.Log, "ucm: sin perfil; se usa el mezclador directamente")
+		}
+	}
 	ctls := mixerControls(p.card)
 	for _, want := range outNames {
 		for _, c := range ctls {
@@ -109,7 +138,16 @@ func Init(volume int) (*Device, error) {
 			}
 		}
 	}
+	if u != nil && u.Mixer != "" {
+		d.volCtl = u.Mixer
+		if !contains(d.outCtls, u.Mixer) {
+			d.outCtls = append(d.outCtls, u.Mixer)
+		}
+	}
 	for _, want := range volPref {
+		if d.volCtl != "" {
+			break
+		}
 		for _, c := range d.outCtls {
 			if strings.EqualFold(c, want) {
 				d.volCtl = c
@@ -134,6 +172,15 @@ func Init(volume int) (*Device, error) {
 	}
 	d.SetVolume(volume)
 	return d, nil
+}
+
+func contains(list []string, s string) bool {
+	for _, x := range list {
+		if x == s {
+			return true
+		}
+	}
+	return false
 }
 
 // SetVolume ajusta el volumen (0–100).
