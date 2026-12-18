@@ -9,6 +9,7 @@
 //	                                         pedido one-shot manual
 //	bootvoice a11y -target DIR [-mode M] RUTA...   regla de voz de cada imagen
 //	bootvoice name ARCHIVO...                muestra cómo se leerá cada nombre
+//	bootvoice version                        versión
 package main
 
 import (
@@ -22,9 +23,17 @@ import (
 	"github.com/agustinm411/bootvoice/internal/names"
 )
 
+// version se fija al compilar (scripts/build.sh, archivo VERSION).
+var version = "dev"
+
 func main() {
 	if len(os.Args) < 2 {
 		usage()
+	}
+	switch os.Args[1] {
+	case "version", "--version", "-version", "-v":
+		fmt.Println("bootvoice", version)
+		return
 	}
 	var err error
 	switch os.Args[1] {
@@ -110,6 +119,7 @@ func usage() {
   bootvoice uninstall -target DIR
   bootvoice set-next -target DIR [-a11y] [-mode uefi|legacy] [-lang es] /ruta/imagen.iso
   bootvoice a11y -target DIR [-mode uefi|legacy] /ruta/imagen.iso...
-  bootvoice name [-lang es] ARCHIVO...`)
+  bootvoice name [-lang es] ARCHIVO...
+  bootvoice version`)
 	os.Exit(2)
 }

@@ -7,7 +7,8 @@
 #   sudo scripts/install.sh --uninstall /dev/sdX
 #
 # Opciones:
-#   --from DIR    carpeta con bootvoice.iso, ventoy_grub.cfg y bootvoice (por defecto: out/)
+#   --from DIR    carpeta con bootvoice.iso, ventoy_grub.cfg y bootvoice (por defecto: la
+#                 carpeta de este script si los tiene, si no out/)
 #   --uninstall   quita Bootvoice y restaura la configuración anterior de Ventoy
 #   --yes         no pedir confirmación
 #
@@ -16,8 +17,10 @@
 #   (con copia de respaldo ventoy.json.bootvoice.bak) y /bootvoice.json.
 set -euo pipefail
 
-REPO=$(cd "$(dirname "$0")/.." && pwd)
-FROM=$REPO/out
+HERE=$(cd "$(dirname "$0")" && pwd)
+REPO=$(cd "$HERE/.." && pwd)
+# En el ZIP publicado, install.sh está junto a bootvoice.iso.
+if [ -f "$HERE/bootvoice.iso" ]; then FROM=$HERE; else FROM=$REPO/out; fi
 MODE=install
 YES=0
 TARGET=""
@@ -26,11 +29,11 @@ while [ $# -gt 0 ]; do
         --from) FROM=$2; shift 2 ;;
         --uninstall) MODE=uninstall; shift ;;
         --yes|-y) YES=1; shift ;;
-        -h|--help) sed -n '2,17p' "$0"; exit 0 ;;
+        -h|--help) sed -n '2,18p' "$0"; exit 0 ;;
         *) TARGET=$1; shift ;;
     esac
 done
-[ -n "$TARGET" ] || { sed -n '2,17p' "$0"; exit 2; }
+[ -n "$TARGET" ] || { sed -n '2,18p' "$0"; exit 2; }
 die() { echo "Error: $*" >&2; exit 1; }
 
 BIN=$FROM/bootvoice

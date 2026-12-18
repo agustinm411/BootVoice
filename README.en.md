@@ -31,14 +31,31 @@ Default language: Spanish. English is included, and more can be added.
 
 From Linux, with the drive plugged in:
 
-1. Get the files `bootvoice.iso`, `ventoy_grub.cfg` and `bootvoice`
-   (from a release, or by building: see "Building").
-2. Find the drive's disk name, for example with `lsblk`.
-3. Run:
+1. Download the latest version's ZIP from the project's Releases page on
+   GitHub, for example `bootvoice-0.3.0-linux-x86_64.zip`, and its `.sha256` file.
+2. Check and unzip:
 
 ```bash
-sudo scripts/install.sh --from out /dev/sdX
+sha256sum -c bootvoice-0.3.0-linux-x86_64.zip.sha256
 ```
+
+```bash
+unzip bootvoice-0.3.0-linux-x86_64.zip
+```
+
+3. Find the drive's disk name, for example with `lsblk`.
+4. Go into the folder and run the installer:
+
+```bash
+cd bootvoice-0.3.0
+```
+
+```bash
+sudo ./install.sh /dev/sdX
+```
+
+If you built Bootvoice yourself (see "Building"), run
+`sudo scripts/install.sh --from out /dev/sdX` from the repository.
 
 Replace `/dev/sdX` with your drive. The installer:
 
@@ -279,6 +296,23 @@ Output goes to `out/`: `bootvoice.iso` (about 64 MB), `ventoy_grub.cfg`,
 
 Ubuntu packages are downloaded from snapshot.ubuntu.com at a fixed date and
 checked with SHA-256 (`build/packages.lock`).
+
+On Ubuntu 24.04 the dependencies can be installed with
+`sudo scripts/ci-deps.sh build` (or `e2e` for the QEMU tests).
+
+### Publishing a version
+
+1. Change the number in `VERSION` and add its section to `CHANGELOG.md` and
+   `CHANGELOG.en.md`.
+2. Push a matching tag, for example `v0.3.0`.
+3. The GitHub "Publicación" action runs the whole CI (tests, double build to
+   check it is reproducible, QEMU tests), builds the ZIP with
+   `scripts/package.sh` and creates the release with the notes from both
+   CHANGELOGs.
+
+The same action can be started by hand on any branch: it builds the ZIP
+without publishing it. `bootvoice version` shows the version, which also
+appears in `bootvoice/diag.log`.
 
 ## Tests
 

@@ -1,0 +1,141 @@
+# Bootvoice — integración continua.
+#  - go: formato, vet, pruebas unitarias y paquetes del instalador para Windows.
+#  - build: compila bootvoice.iso dos veces y comprueba que sean idénticas.
+#  - e2e: pruebas de punta a punta en QEMU (con KVM si el runner lo tiene).
+# También la llama release.yml antes de publicar.
+name: CI
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name != 'workflow_call' }}
+
+jobs:
+  go:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Formato (gofmt)
+        run: |
+          out=$(gofmt -l cmd internal)
+          if [ -n "$out" ]; then echo "Archivos sin gofmt:"; echo "$out"; exit 1; fi
+      - name: go vet
+        run: go vet ./...
+      - name: Pruebas unitarias
+        run: go test ./...
+      - name: Paquetes del instalador compilan para Windows
+        run: GOOS=windows go vet ./internal/install ./internal/a11y ./internal/ventoyjson ./internal/grubenv ./internal/config ./internal/iso9660
+
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Dependencias
+        run: sudo scripts/ci-deps.sh build
+      - name: Paquetes de Ubuntu (caché)
+        uses: actions/cache@v4
+        with:
+          path: debcache
+          key: debs-${{ hashFiles('build/packages.lock') }}
+      # La fecha se toma fuera de sudo: como root, git rechaza el repositorio
+      # (dueño distinto) y build.sh usaría una fecha por defecto.
+      - name: Compilación 1
+        run: sudo env "PATH=$PATH" CACHE="$PWD/debcache" SOURCE_DATE_EPOCH="$(git log -1 --format=%ct)" scripts/build.sh "$PWD/b1"
+      - name: Compilación 2 (reproducibilidad)
+        run: sudo env "PATH=$PATH" CACHE="$PWD/debcache" SOURCE_DATE_EPOCH="$(git log -1 --format=%ct)" scripts/build.sh "$PWD/b2"
+      - name: Comparar
+        run: |
+          cat b1/SHA256SUMS
+          if ! diff b1/SHA256SUMS b2/SHA256SUMS; then
+            echo "::error::Las dos compilaciones no son idénticas"
+            exit 1
+          fi
+          size=$(stat -c %s b1/bootvoice.iso)
+          echo "bootvoice.iso: $size bytes"
+          [ "$size" -lt 100000000 ] || { echo "::error::bootvoice.iso supera 100 MB"; exit 1; }
+          echo "Versión $(cat b1/VERSION), bootvoice.iso $((size / 1000000)) MB, reproducible" >> "$GITHUB_STEP_SUMMARY"
+      - name: Permisos de la caché
+        run: sudo chown -R "$USER" debcache
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bootvoice-build
+          path: |
+            b1/bootvoice.iso
+            b1/ventoy_grub.cfg
+            b1/bootvoice
+            b1/SHA256SUMS
+            b1/VERSION
+          retention-days: 14
+
+  e2e:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: exfat-todo
+            cmd: tests/e2e/e2e_qemu.sh all
+          - name: ntfs
+            cmd: env FS=ntfs tests/e2e/e2e_qemu.sh "bios uefi"
+          - name: fat32
+            cmd: env FS=fat32 tests/e2e/e2e_qemu.sh "bios uefi"
+          - name: ext4
+            cmd: env FS=ext4 tests/e2e/e2e_qemu.sh "bios uefi"
+          - name: secureboot
+            cmd: tests/e2e/secureboot_qemu.sh
+    name: e2e (${{ matrix.name }})
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: bootvoice-build
+          path: out
+      - name: Dependencias
+        run: |
+          chmod +x out/bootvoice
+          sudo scripts/ci-deps.sh e2e
+      - name: KVM
+        run: |
+          if [ -e /dev/kvm ]; then
+            echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+            sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+            echo "Con KVM" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "::warning::Sin KVM: QEMU emula la CPU y la prueba tarda más"
+          fi
+      - name: Prueba
+        run: |
+          set +e
+          sudo ${{ matrix.cmd }} "$PWD/out" "$PWD/work" 2>&1 | tee e2e.log
+          rc=${PIPESTATUS[0]}
+          { echo '```'; grep -E '^(OK|FAIL)' e2e.log; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          if grep -q '^FAIL' e2e.log; then rc=1; fi
+          exit "$rc"
+      - name: Registros
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-${{ matrix.name }}-registros
+          path: |
+            e2e.log
+            work/*.log
+          retention-days: 7

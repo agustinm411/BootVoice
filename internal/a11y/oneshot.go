@@ -9,8 +9,6 @@ import (
 	"strconv"
 	"strings"
 
-	"golang.org/x/sys/unix"
-
 	"github.com/agustinm411/bootvoice/internal/ventoyjson"
 )
 
@@ -209,7 +207,7 @@ func Cleanup(root string) (bool, error) {
 	}
 	// El equipo puede apagarse en el selector: que el borrado llegue al disco.
 	if removed {
-		unix.Sync()
+		syncDisks()
 	}
 	return changed, nil
 }
