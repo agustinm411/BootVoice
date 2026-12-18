@@ -9,10 +9,15 @@
 #  4. Arranque 3: debe volver Bootvoice; Escape -> pide el menú de Ventoy.
 #  Modo "nosound": sin tarjeta de sonido; se graba el altavoz interno (pitidos)
 #  y se comprueba que Bootvoice siga siendo usable.
+#  Modo "local": con un disco interno de prueba (GRUB que escribe una marca),
+#  se elige "Disco interno del equipo" y debe arrancar ese disco, en BIOS y UEFI.
 #
 # Requiere root, qemu-system-x86, ovmf, grub-mkrescue, exfat-fuse, parted, python3,
+# dosfstools, mtools,
 # y una compilación previa: scripts/build.sh (por defecto en out/).
-# Uso: sudo tests/e2e/e2e_qemu.sh [bios|uefi|nosound|all] [dir_build] [dir_trabajo]
+# Uso: sudo [FS=exfat|ntfs|fat32|ext4] tests/e2e/e2e_qemu.sh [bios|uefi|nosound|local|all] [dir_build] [dir_trabajo]
+#  FS: sistema de archivos de la partición de datos (por defecto exfat, el de
+#  Ventoy). Para ntfs hace falta ntfs-3g; para fat32, dosfstools y mtools.
 set -uo pipefail
 
 MODES=${1:-all}
@@ -23,9 +28,11 @@ VENTOY_VER=${VENTOY_VER:-1.1.19}
 OVMF_CODE=${OVMF_CODE:-/usr/share/OVMF/OVMF_CODE_4M.fd}
 OVMF_VARS=${OVMF_VARS:-/usr/share/OVMF/OVMF_VARS_4M.fd}
 BOOT_TIMEOUT=${BOOT_TIMEOUT:-300}
+FS=${FS:-exfat}
+export MTOOLS_SKIP_CHECK=1
 FAIL=0
 mkdir -p "$W/mnt"
-[ "$MODES" = all ] && MODES="bios uefi nosound"
+[ "$MODES" = all ] && MODES="bios uefi nosound local"
 
 say() { printf '%s\n' "$*"; }
 ok() { say "OK   $*"; }
@@ -54,15 +61,76 @@ newusb() {
     losetup -d "$l"
     P1_START=$(parted -s "$W/usb.img" unit s print | awk '$1=="1"{sub("s","",$2);print $2}')
     P1_SIZE=$(parted -s "$W/usb.img" unit s print | awk '$1=="1"{sub("s","",$4);print $4}')
+    [ "$FS" = exfat ] && return
+    l=$(losetup -f --show -o $((P1_START*512)) --sizelimit $((P1_SIZE*512)) "$W/usb.img")
+    case $FS in
+        ntfs) mkfs.ntfs -Q -F -L Ventoy "$l" >/dev/null 2>&1 ;;
+        fat32) mkfs.vfat -F 32 -n VENTOY "$l" >/dev/null ;;
+        ext4) mkfs.ext4 -q -F -L Ventoy "$l" ;;
+    esac
+    losetup -d "$l"
 }
 mountp1() {
     LOOP=$(losetup -f --show -o $((P1_START*512)) --sizelimit $((P1_SIZE*512)) "$W/usb.img")
-    mount.exfat-fuse "$LOOP" "$W/mnt" >/dev/null 2>&1
+    case $FS in
+        exfat) mount.exfat-fuse "$LOOP" "$W/mnt" >/dev/null 2>&1 ;;
+        ntfs) ntfs-3g "$LOOP" "$W/mnt" ;;
+        # fusefat no escribe bien y la máquina de pruebas puede no tener vfat:
+        # se copia el contenido con mtools y se vuelve a escribir al desmontar.
+        fat32) rm -rf "$W/mnt"; mkdir -p "$W/mnt"
+               mcopy -s -n -i "$LOOP" '::/*' "$W/mnt/" 2>/dev/null || true ;;
+        ext4) mount -t ext4 "$LOOP" "$W/mnt" ;;
+    esac
 }
-umountp1() { sync; umount "$W/mnt"; losetup -d "$LOOP"; }
+umountp1() {
+    sync
+    if [ "$FS" = fat32 ]; then
+        mkfs.vfat -F 32 -n VENTOY "$LOOP" >/dev/null
+        if [ -n "$(ls -A "$W/mnt")" ]; then mcopy -s -i "$LOOP" "$W/mnt"/* ::/; fi
+    else
+        umount "$W/mnt"
+    fi
+    losetup -d "$LOOP"
+}
 getnext() { mountp1; grep -a '^bv_next=' "$W/mnt/bootvoice/grubenv" | cut -d= -f2-; umountp1; }
 
 # ------------------------------------------------------------ QEMU
+# Disco interno de prueba: MBR con una partición FAT32 (tipo EF), GRUB para
+# BIOS en el MBR y GRUB para UEFI en /EFI/BOOT/BOOTX64.EFI. Ambos escriben
+# MARKER_LOCALDISK por el puerto serie y apagan.
+mkdisk() {
+    [ -f "$W/disk.img" ] && return
+    local cfg="$W/disk.cfg"
+    printf '%s\n' 'serial --unit=0 --speed=115200' 'terminal_output --append serial' \
+        'echo MARKER_LOCALDISK' 'sleep 2' 'halt' > "$cfg"
+    truncate -s 64M "$W/disk.img"
+    parted -s "$W/disk.img" mklabel msdos mkpart primary fat32 1MiB 100% set 1 esp on
+    # Sin montar (el núcleo de la máquina de pruebas puede no tener vfat): mtools.
+    mkfs.vfat -F 32 --offset 2048 "$W/disk.img" $((63 * 1024)) >/dev/null
+    grub-mkstandalone -O x86_64-efi -o "$W/BOOTX64.EFI" "boot/grub/grub.cfg=$cfg"
+    mmd -i "$W/disk.img@@1M" ::/EFI ::/EFI/BOOT
+    mcopy -i "$W/disk.img@@1M" "$W/BOOTX64.EFI" ::/EFI/BOOT/
+    # BIOS: boot.img en el MBR y core.img (con la configuración dentro) detrás.
+    grub-mkimage -O i386-pc -p '(hd0,msdos1)/boot/grub' -c "$cfg" -o "$W/core.img" \
+        biosdisk part_msdos fat serial terminal echo sleep halt
+    python3 - "$W/disk.img" /usr/lib/grub/i386-pc/boot.img "$W/core.img" <<'PY'
+import sys, struct
+disk, boot, core = sys.argv[1:]
+b = open(boot, "rb").read()
+c = bytearray(open(core, "rb").read())
+n = (len(c) + 511) // 512
+c += b"\0" * (n * 512 - len(c))
+# Lista de bloques de diskboot (final del primer sector): inicio 2, n-1 sectores.
+_, _, seg = struct.unpack_from("<QHH", c, 500)
+struct.pack_into("<QHH", c, 500, 2, n - 1, seg)
+with open(disk, "r+b") as f:
+    mbr = bytearray(f.read(512))
+    mbr[:440] = b[:440]
+    f.seek(0); f.write(mbr)
+    f.seek(512); f.write(c)
+PY
+}
+
 # qemu_start MODO TAG: arranca en segundo plano; serie en $W/TAG.log, audio en $W/TAG.wav
 qemu_start() {
     local mode=$1 tag=$2 fw=()
@@ -71,12 +139,14 @@ qemu_start() {
         fw=(-drive if=pflash,format=raw,readonly=on,file="$OVMF_CODE" -drive if=pflash,format=raw,file="$W/vars.fd")
     fi
     local acc=(); [ -e /dev/kvm ] && acc=(-enable-kvm -cpu host)
+    local disk=()
+    [ -n "${WITH_DISK:-}" ] && disk=(-drive file="$W/disk.img",format=raw,if=none,id=hd -device ide-hd,drive=hd,bus=ide.0,bootindex=1)
     rm -f "$W/mon.sock" "$W/$tag.log" "$W/$tag.wav"
     local snd=(-machine q35 -device intel-hda -device hda-duplex,audiodev=snd0)
     [ "$mode" = nosound ] && snd=(-machine q35,pcspk-audiodev=snd0)
     qemu-system-x86_64 "${acc[@]}" -m 1024 -smp 2 "${snd[@]}" "${fw[@]}" \
         -drive file="$W/usb.img",format=raw,if=none,id=usb \
-        -device qemu-xhci -device usb-storage,drive=usb,bootindex=0 \
+        -device qemu-xhci -device usb-storage,drive=usb,bootindex=0 "${disk[@]}" \
         -audiodev wav,id=snd0,path="$W/$tag.wav" \
         -display none -serial file:"$W/$tag.log" -monitor unix:"$W/mon.sock",server,nowait \
         -no-reboot >/dev/null 2>&1 &
@@ -152,11 +222,11 @@ nosound_test() {
     "$REPO/scripts/install.sh" --from "$OUT" --yes "$W/mnt" >/dev/null || ko "[nosound] instalación"
     umountp1
     qemu_start nosound nosound-1
-    wait_for nosound-1 "1 de 2, Alpha" || { ko "[nosound] Bootvoice no arrancó"; kill $QPID; return; }
+    wait_for nosound-1 "1 de 3, Alpha" || { ko "[nosound] Bootvoice no arrancó"; kill $QPID; return; }
     grep -aq "sin audio" "$W/nosound-1.log" && ok "[nosound] detectó que no hay audio" || ko "[nosound] no avisó la falta de audio"
     sleep 3
-    mon "sendkey down"; sleep 2; mon "sendkey down"; sleep 2; mon "sendkey ret"; sleep 2; mon "sendkey esc"
-    wait_for nosound-1 "decir: Cancelado. 2 de 2, Beta" 30 && ok "[nosound] navegación sin voz" || ko "[nosound] navegación"
+    mon "sendkey down"; sleep 2; mon "sendkey down"; sleep 2; mon "sendkey down"; sleep 2; mon "sendkey ret"; sleep 2; mon "sendkey esc"
+    wait_for nosound-1 "decir: Cancelado. 3 de 3, Disco interno del equipo" 30 && ok "[nosound] navegación sin voz" || ko "[nosound] navegación"
     sleep 2
     kill "$QPID" 2>/dev/null; wait "$QPID" 2>/dev/null
     b=$(count_beeps "$W/nosound-1.wav")
@@ -164,10 +234,37 @@ nosound_test() {
     [ "${b:-0}" -ge 10 ] && ok "[nosound] tonos del altavoz interno: $b" || ko "[nosound] tonos: ${b:-0}"
 }
 
+# Elegir "Disco interno del equipo" y comprobar que arranca el disco.
+local_test() {
+    local fw
+    mkdisk
+    for fw in bios uefi; do
+        say "===== local ($fw)"
+        newusb
+        mountp1
+        mkdir -p "$W/mnt/iso"; cp "$W/alpha.iso" "$W/mnt/iso/"
+        "$REPO/scripts/install.sh" --from "$OUT" --yes "$W/mnt" >/dev/null || ko "[local $fw] instalación"
+        umountp1
+        WITH_DISK=1 qemu_start "$fw" "local-$fw-1"
+        wait_for "local-$fw-1" "1 de 2, Alpha" || { ko "[local $fw] Bootvoice no arrancó"; kill $QPID 2>/dev/null; continue; }
+        sleep 3
+        mon "sendkey end"
+        wait_for "local-$fw-1" "decir: 2 de 2, Disco interno del equipo" 30 && ok "[local $fw] Fin -> disco interno" || ko "[local $fw] Fin"
+        mon "sendkey ret"; sleep 1; mon "sendkey ret"
+        wait_for "local-$fw-1" "pedido one-shot: LOCAL_DISK" 30 && ok "[local $fw] pedido LOCAL_DISK" || ko "[local $fw] pedido"
+        wait_exit 90
+        WITH_DISK=1 qemu_start "$fw" "local-$fw-2"
+        wait_for "local-$fw-2" "MARKER_LOCALDISK" 180 && ok "[local $fw] arrancó el disco interno" || ko "[local $fw] no arrancó el disco interno"
+        wait_exit 60
+        n=$(getnext); [ -z "$n" ] && ok "[local $fw] grubenv limpio" || ko "[local $fw] grubenv='$n'"
+    done
+}
+
 # ------------------------------------------------------------ prueba
 for mode in $MODES; do
     if [ "$mode" = nosound ]; then nosound_test; continue; fi
-    say "===== $mode"
+    if [ "$mode" = local ]; then local_test; continue; fi
+    say "===== $mode ($FS)"
     newusb
     mountp1
     mkdir -p "$W/mnt/iso"; cp "$W/alpha.iso" "$W/beta.iso" "$W/mnt/iso/"
@@ -176,12 +273,12 @@ for mode in $MODES; do
 
     # Arranque 1: elegir beta.
     qemu_start "$mode" "$mode-1"
-    if wait_for "$mode-1" "BOOTVOICE: 2. Beta"; then ok "[$mode] Bootvoice arrancó y listó las imágenes"
+    if wait_for "$mode-1" "BOOTVOICE: 3. Disco interno"; then ok "[$mode] Bootvoice arrancó y listó las imágenes"
     else ko "[$mode] Bootvoice no arrancó"; kill $QPID 2>/dev/null; continue; fi
-    wait_for "$mode-1" "1 de 2, Alpha" 60 && ok "[$mode] anuncia '1 de 2, Alpha'" || ko "[$mode] sin anuncio inicial"
+    wait_for "$mode-1" "1 de 3, Alpha" 60 && ok "[$mode] anuncia '1 de 3, Alpha'" || ko "[$mode] sin anuncio inicial"
     sleep 25   # dejar terminar la bienvenida completa (se mide el audio)
     mon "sendkey down"
-    wait_for "$mode-1" "decir: 2 de 2, Beta" 30 && ok "[$mode] flecha abajo -> '2 de 2, Beta'" || ko "[$mode] flecha abajo"
+    wait_for "$mode-1" "decir: 2 de 3, Beta" 30 && ok "[$mode] flecha abajo -> '2 de 3, Beta'" || ko "[$mode] flecha abajo"
     mon "sendkey ret"
     wait_for "$mode-1" "decir: ¿Arrancar Beta?" 30 && ok "[$mode] pide confirmación" || ko "[$mode] confirmación"
     mon "sendkey ret"
@@ -198,7 +295,7 @@ for mode in $MODES; do
 
     # Arranque 3: vuelve Bootvoice; Escape -> menú de Ventoy.
     qemu_start "$mode" "$mode-3"
-    if wait_for "$mode-3" "1 de 2, Alpha"; then ok "[$mode] volvió a Bootvoice"
+    if wait_for "$mode-3" "1 de 3, Alpha"; then ok "[$mode] volvió a Bootvoice"
     else ko "[$mode] no volvió a Bootvoice"; fi
     sleep 3
     mon "sendkey esc"

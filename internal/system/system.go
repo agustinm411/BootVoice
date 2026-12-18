@@ -12,8 +12,23 @@ import (
 	"golang.org/x/sys/unix"
 )
 
-// Tipos de sistema de archivos que admite la partición de datos de Ventoy.
-var fsTypes = []string{"exfat", "vfat", "ntfs3", "ext4", "xfs", "btrfs"}
+// Tipos de sistema de archivos que admite la partición de datos de Ventoy,
+// con las opciones de montaje que se prueban en orden.
+//   - vfat: utf8, para que los nombres con tildes y eñes se lean bien
+//     (el núcleo usa iso8859-1 por defecto).
+//   - ntfs3: si Windows dejó el volumen "sucio" (memoria quitada sin
+//     expulsar, inicio rápido), solo se monta con "force".
+var fsTypes = []struct {
+	name string
+	opts []string
+}{
+	{"exfat", []string{""}},
+	{"vfat", []string{"utf8", ""}},
+	{"ntfs3", []string{"", "force"}},
+	{"ext4", []string{""}},
+	{"xfs", []string{""}},
+	{"btrfs", []string{""}},
+}
 
 // IsBootvoiceUSB indica si root es la partición de Ventoy con Bootvoice instalado.
 func IsBootvoiceUSB(root string) bool {
@@ -43,18 +58,25 @@ func FindAndMount(mnt string) (string, error) {
 		return "", err
 	}
 	for _, dev := range candidates() {
-		for _, fs := range fsTypes {
-			if err := unix.Mount(dev, mnt, fs, unix.MS_NOATIME, ""); err != nil {
-				continue
-			}
+		if mountAny(dev, mnt) {
 			if IsBootvoiceUSB(mnt) {
 				return dev, nil
 			}
 			unix.Unmount(mnt, 0)
-			break
 		}
 	}
 	return "", fmt.Errorf("no se encontró la memoria de Ventoy con Bootvoice")
+}
+
+func mountAny(dev, mnt string) bool {
+	for _, fs := range fsTypes {
+		for _, o := range fs.opts {
+			if unix.Mount(dev, mnt, fs.name, unix.MS_NOATIME, o) == nil {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 // WaitAndMount reintenta hasta encontrar la memoria; tick se llama cada intento.

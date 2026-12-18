@@ -73,6 +73,7 @@ escritorio, 64 bits".
 - Inicio y Fin: ir a la primera o a la última imagen.
 - Enter: elegir. Bootvoice pregunta "¿Arrancar X? Enter para sí, Escape para no".
 - Una letra: saltar a la siguiente imagen que empieza con esa letra.
+  Para H, L y R, que son órdenes, mantenga Mayúsculas (Shift) y pulse la letra.
 - R: repetir la imagen actual.
 - H o F1: ayuda hablada.
 - Más y menos: velocidad de la voz.
@@ -82,8 +83,30 @@ escritorio, 64 bits".
 
 Si no se pulsa ninguna tecla durante 30 segundos, se repiten las instrucciones.
 
-Nota: las letras H, L y R son órdenes, así que no sirven para saltar a
-imágenes que empiezan con esas letras. Use las flechas para llegar a ellas.
+Nota: con Bloq Mayús activado, H, L y R saltan a imágenes en lugar de ser
+órdenes. F1 siempre es la ayuda.
+
+### Disco interno del equipo
+
+La última entrada de la lista es "Disco interno del equipo". Arranca el
+sistema instalado en la computadora (Windows, Linux) sin quitar la memoria.
+Sirve, por ejemplo, cuando un instalador reinicia y hay que seguir con el
+sistema recién instalado.
+
+- BIOS: arranca el primer disco que no es la memoria.
+- UEFI: busca el gestor de arranque de Windows o de una distribución conocida
+  en los otros discos; si no encuentra ninguno, devuelve el control a la
+  computadora, que sigue con la siguiente opción de arranque.
+- Si no hay nada que arrancar, vuelve Bootvoice.
+
+Se puede quitar con `"local_disk_entry": false` en `bootvoice.json`.
+
+### Si el arranque elegido no funciona
+
+Antes de arrancar una imagen, el arranque de la memoria borra el pedido de
+`/bootvoice/grubenv` y comprueba que se borró. Si no se puede (por ejemplo, con
+un sistema de archivos que GRUB no sabe escribir), no arranca la imagen, para
+no quedar en un ciclo. Vuelve Bootvoice y lo dice al empezar.
 
 ### Si no hay sonido
 
@@ -170,6 +193,7 @@ Los cambios hechos con el teclado (idioma, velocidad, volumen) se guardan ahí.
     "volume": 80,
     "idle_repeat_seconds": 30,
     "target_accessibility": true,
+    "local_disk_entry": true,
     "aliases": {
         "/iso/Win11_24H2_Spanish_x64.iso": "Windows 11 para reinstalar"
     }
@@ -183,6 +207,7 @@ Los cambios hechos con el teclado (idioma, velocidad, volumen) se guardan ahí.
 - `idle_repeat_seconds`: segundos sin teclas antes de repetir las instrucciones.
   0 desactiva la repetición.
 - `target_accessibility`: arrancar la imagen elegida en su modo con voz.
+- `local_disk_entry`: mostrar la entrada "Disco interno del equipo".
 - `aliases`: nombre que se leerá para cada imagen.
 
 Bootvoice también usa los alias de `menu_alias` de `ventoy.json`.
@@ -228,6 +253,8 @@ Cada archivo tiene:
     sin poder arrancar.
 - `bootvoice.iso` es un Linux mínimo (kernel de Ubuntu 24.04 e initramfs con
   busybox, ALSA y espeak-ng). El selector está escrito en Go.
+- En UEFI, `bootvoice.iso` arranca con la cadena firmada de Ubuntu (shim y
+  GRUB firmados, núcleo firmado), así funciona también con Secure Boot.
 - Al elegir, el selector escribe `bv_next` y reinicia.
 - En portátiles con sonido ASoC (Intel SOF, SoundWire) aplica el perfil UCM
   de la tarjeta con `alsaucm` (altavoces si los hay, si no auriculares) y usa
@@ -244,14 +271,14 @@ Más detalles: [docs/fase0-informe.md](docs/fase0-informe.md) y
 En Ubuntu 24.04 (o Debian reciente):
 
 ```bash
-sudo apt install golang gcc curl zstd cpio kmod grub-common grub-pc-bin grub-efi-amd64-bin xorriso mtools binutils faketime
+sudo apt install golang gcc curl zstd cpio kmod grub-common grub-pc-bin grub-efi-amd64-bin xorriso mtools dosfstools binutils faketime
 ```
 
 ```bash
 scripts/build.sh
 ```
 
-El resultado queda en `out/`: `bootvoice.iso` (unos 57 MB), `ventoy_grub.cfg`,
+El resultado queda en `out/`: `bootvoice.iso` (unos 64 MB), `ventoy_grub.cfg`,
 `bootvoice` (programa para instalar) y `SHA256SUMS`.
 
 Los paquetes de Ubuntu se descargan de snapshot.ubuntu.com con fecha fija y se
@@ -261,8 +288,12 @@ verifican con SHA-256 (`build/packages.lock`).
 
 - Pruebas unitarias: `go test ./...`
 - Mecanismo de arranque único con Ventoy real en QEMU: `sudo tests/fase0/oneshot_qemu.sh`
-- Prueba de punta a punta en QEMU, BIOS y UEFI, con audio:
-  `sudo tests/e2e/e2e_qemu.sh all out`
+- Prueba de punta a punta en QEMU, BIOS y UEFI, con audio, sin tarjeta de
+  sonido y con disco interno: `sudo tests/e2e/e2e_qemu.sh all out`
+- Lo mismo con otro sistema de archivos en la memoria:
+  `sudo FS=ntfs tests/e2e/e2e_qemu.sh "bios uefi" out` (también `fat32`, `ext4`)
+- Secure Boot, con el registro de la clave hecho solo con teclas:
+  `sudo tests/e2e/secureboot_qemu.sh out`
 - Arranque con voz en ISOs reales (Arch, Debian, Ubuntu; hay que descargarlas):
   `sudo tests/e2e/a11y_qemu.sh DIR_ISOS uefi out`
 
@@ -273,11 +304,15 @@ verifican con SHA-256 (`build/packages.lock`).
   firmware y los perfiles UCM, pero QEMU no puede emularlo y todavía no se
   probó en equipos reales. Los portátiles AMD con DSP de audio probablemente
   queden sin voz: Ubuntu 24.04 no trae ese firmware.
-- Arranque seguro (Secure Boot): depende de la configuración de Ventoy; no probado.
-- Probado con la partición de datos en exFAT (la opción por defecto de Ventoy).
-  NTFS, FAT32 y ext4 no se probaron todavía.
+- Arranque seguro (Secure Boot): funciona, pero la primera vez en cada
+  computadora hay que registrar la clave de Ventoy en una pantalla sin voz.
+  La guía [docs/secure-boot.md](docs/secure-boot.md) da las teclas exactas.
+- Sistemas de archivos de la memoria probados: exFAT (el de Ventoy), NTFS,
+  FAT32 y ext4. Si Windows dejó la memoria NTFS sin expulsar, Bootvoice la
+  monta igual.
 - Los instaladores que reinician varias veces (Windows) vuelven a Bootvoice en
-  el segundo arranque, igual que Ventoy vuelve a su menú.
+  el segundo arranque, igual que Ventoy vuelve a su menú. Para seguir con el
+  sistema instalado, elija "Disco interno del equipo".
 
 - Arranque con voz: probado con Arch 2026.12, Debian 13.8 netinst y
   Ubuntu 24.04.5 escritorio. Otras versiones pueden necesitar cambios en las reglas.

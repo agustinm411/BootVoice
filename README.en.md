@@ -72,6 +72,7 @@ desktop, 64 bit".
 - Home and End: go to the first or last image.
 - Enter: choose. Bootvoice asks "Boot X? Enter for yes, Escape for no".
 - A letter: jump to the next image starting with that letter.
+  For H, L and R, which are commands, hold Shift and press the letter.
 - R: repeat the current image.
 - H or F1: spoken help.
 - Plus and minus: speech rate.
@@ -81,8 +82,30 @@ desktop, 64 bit".
 
 If no key is pressed for 30 seconds, the instructions are repeated.
 
-Note: H, L and R are commands, so they cannot jump to images starting with
-those letters. Use the arrows to reach them.
+Note: with Caps Lock on, H, L and R jump to images instead of being commands.
+F1 is always help.
+
+### Internal disk of this computer
+
+The last entry in the list is "Internal disk of this computer". It boots the
+system installed on the computer (Windows, Linux) without removing the drive.
+This helps, for example, when an installer restarts and setup must continue
+on the newly installed system.
+
+- BIOS: boots the first disk that is not the USB drive.
+- UEFI: looks for the Windows boot manager or a known distribution's boot
+  loader on the other disks; if none is found, it hands control back to the
+  computer, which goes on with its next boot option.
+- If there is nothing to boot, Bootvoice comes back.
+
+It can be removed with `"local_disk_entry": false` in `bootvoice.json`.
+
+### If the chosen boot does not work
+
+Before booting an image, the drive's boot loader clears the request in
+`/bootvoice/grubenv` and checks that it was cleared. If it cannot (for
+example, with a file system GRUB cannot write), it does not boot the image, to
+avoid a loop. Bootvoice comes back and says so when it starts.
 
 ### Without sound
 
@@ -166,6 +189,7 @@ Changes made with the keyboard (language, rate, volume) are saved there.
     "volume": 80,
     "idle_repeat_seconds": 30,
     "target_accessibility": true,
+    "local_disk_entry": true,
     "aliases": {
         "/iso/Win11_24H2_English_x64.iso": "Windows 11 for reinstalling"
     }
@@ -179,6 +203,7 @@ Changes made with the keyboard (language, rate, volume) are saved there.
 - `idle_repeat_seconds`: seconds without keys before repeating the instructions.
   0 turns repetition off.
 - `target_accessibility`: boot the chosen image in its speech mode.
+- `local_disk_entry`: show the "Internal disk of this computer" entry.
 - `aliases`: the name to read for each image.
 
 Bootvoice also uses the `menu_alias` entries of `ventoy.json`.
@@ -223,6 +248,8 @@ Each file has:
   - If anything fails, the normal Ventoy menu is shown. The drive always stays bootable.
 - `bootvoice.iso` is a minimal Linux (Ubuntu 24.04 kernel and an initramfs with
   busybox, ALSA and espeak-ng). The selector is written in Go.
+- On UEFI, `bootvoice.iso` boots through Ubuntu's signed chain (signed shim
+  and GRUB, signed kernel), so it also works with Secure Boot.
 - When you choose an image, the selector writes `bv_next` and restarts.
 - On laptops with ASoC sound (Intel SOF, SoundWire) it applies the card's UCM
   profile with `alsaucm` (speakers if present, else headphones) and plays on
@@ -240,14 +267,14 @@ More details (in Spanish): [docs/fase0-informe.md](docs/fase0-informe.md) and
 On Ubuntu 24.04 (or a recent Debian):
 
 ```bash
-sudo apt install golang gcc curl zstd cpio kmod grub-common grub-pc-bin grub-efi-amd64-bin xorriso mtools binutils faketime
+sudo apt install golang gcc curl zstd cpio kmod grub-common grub-pc-bin grub-efi-amd64-bin xorriso mtools dosfstools binutils faketime
 ```
 
 ```bash
 scripts/build.sh
 ```
 
-Output goes to `out/`: `bootvoice.iso` (about 57 MB), `ventoy_grub.cfg`,
+Output goes to `out/`: `bootvoice.iso` (about 64 MB), `ventoy_grub.cfg`,
 `bootvoice` (installer program) and `SHA256SUMS`.
 
 Ubuntu packages are downloaded from snapshot.ubuntu.com at a fixed date and
@@ -257,8 +284,12 @@ checked with SHA-256 (`build/packages.lock`).
 
 - Unit tests: `go test ./...`
 - One-shot boot mechanism with real Ventoy in QEMU: `sudo tests/fase0/oneshot_qemu.sh`
-- End-to-end test in QEMU, BIOS and UEFI, with audio:
-  `sudo tests/e2e/e2e_qemu.sh all out`
+- End-to-end test in QEMU, BIOS and UEFI, with audio, without a sound card
+  and with an internal disk: `sudo tests/e2e/e2e_qemu.sh all out`
+- The same with another file system on the drive:
+  `sudo FS=ntfs tests/e2e/e2e_qemu.sh "bios uefi" out` (also `fat32`, `ext4`)
+- Secure Boot, enrolling the key with keys only:
+  `sudo tests/e2e/secureboot_qemu.sh out`
 - Speech in real ISOs (Arch, Debian, Ubuntu; download them first):
   `sudo tests/e2e/a11y_qemu.sh ISO_DIR uefi out`
 
@@ -269,11 +300,14 @@ checked with SHA-256 (`build/packages.lock`).
   included, but QEMU cannot emulate it and it has not been tested on real
   computers yet. AMD laptops with an audio DSP will probably stay silent:
   Ubuntu 24.04 does not ship that firmware.
-- Secure Boot: depends on the Ventoy setup; not tested.
-- Tested with the data partition in exFAT (Ventoy's default).
-  NTFS, FAT32 and ext4 are not tested yet.
+- Secure Boot: works, but the first time on each computer Ventoy's key must
+  be enrolled on a screen without speech. The guide
+  [docs/secure-boot.md](docs/secure-boot.md) (Spanish) gives the exact keys.
+- Drive file systems tested: exFAT (Ventoy's), NTFS, FAT32 and ext4. If
+  Windows left an NTFS drive without ejecting it, Bootvoice still mounts it.
 - Installers that restart several times (Windows) come back to Bootvoice on
-  the second boot, just as Ventoy returns to its menu.
+  the second boot, just as Ventoy returns to its menu. To continue with the
+  installed system, choose "Internal disk of this computer".
 
 - Speech in the chosen system: tested with Arch 2026.12, Debian 13.8 netinst
   and Ubuntu 24.04.5 desktop. Other versions may need rule changes.
