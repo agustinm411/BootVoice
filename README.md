@@ -1,0 +1,210 @@
+# Bootvoice
+
+Selector hablado de imágenes para memorias USB con Ventoy.
+
+[English version](README.en.md)
+
+## Qué es
+
+Ventoy permite arrancar muchas imágenes (ISO, IMG, VHD, WIM, EFI) desde una
+sola memoria USB. Su menú es solo visual: una persona ciega no puede saber
+qué imagen está eligiendo.
+
+Bootvoice añade un selector que habla. Al arrancar desde la memoria:
+
+1. Se oye un pitido y luego una voz que da las instrucciones.
+2. Con las flechas se recorre la lista de imágenes y se escucha cada nombre.
+3. Al confirmar con Enter, el equipo reinicia y arranca esa imagen una sola vez.
+4. En el arranque siguiente vuelve a aparecer Bootvoice.
+
+Idioma por defecto: español. También incluye inglés, y se pueden añadir más.
+
+## Requisitos
+
+- Una memoria USB con Ventoy ya instalado (probado con Ventoy 1.1.19).
+- Equipo x86_64 (64 bits), con arranque UEFI o BIOS tradicional.
+- Para oír la voz: tarjeta de sonido compatible (Intel HDA, USB, AC97 y otras).
+  Si no hay sonido, Bootvoice usa pitidos del altavoz interno.
+
+## Instalación
+
+Desde Linux, con la memoria conectada:
+
+1. Obtener los archivos `bootvoice.iso`, `ventoy_grub.cfg` y `bootvoice`
+   (de una versión publicada, o compilando: ver "Compilar").
+2. Averiguar el nombre del disco de la memoria, por ejemplo con `lsblk`.
+3. Ejecutar:
+
+```bash
+sudo scripts/install.sh --from out /dev/sdX
+```
+
+Cambie `/dev/sdX` por el disco de su memoria. El instalador:
+
+- Comprueba que el disco tenga Ventoy.
+- No formatea nada ni borra sus imágenes.
+- Copia `bootvoice.iso` a la carpeta `/bootvoice` de la memoria.
+- Añade a `/ventoy/ventoy.json` la línea que hace arrancar Bootvoice,
+  conservando el resto de su configuración, con copia de respaldo
+  (`ventoy.json.bootvoice.bak`).
+- Si ya tenía un `ventoy_grub.cfg`, lo conserva como `ventoy_grub_user.cfg`
+  (se abre con F6 desde el menú de Ventoy).
+
+También se puede indicar la carpeta donde está montada la memoria en lugar del disco.
+
+### Desinstalar
+
+```bash
+sudo scripts/install.sh --uninstall /dev/sdX
+```
+
+Restaura la configuración anterior de Ventoy. Se conserva `bootvoice.json`.
+
+## Uso
+
+Al arrancar desde la memoria, Bootvoice dice cuántas imágenes encontró, las
+instrucciones y la primera imagen, por ejemplo: "1 de 12, Ubuntu 24.04
+escritorio, 64 bits".
+
+### Teclas
+
+- Flecha arriba y flecha abajo: moverse por la lista y escuchar cada imagen.
+- Inicio y Fin: ir a la primera o a la última imagen.
+- Enter: elegir. Bootvoice pregunta "¿Arrancar X? Enter para sí, Escape para no".
+- Una letra: saltar a la siguiente imagen que empieza con esa letra.
+- R: repetir la imagen actual.
+- H o F1: ayuda hablada.
+- Más y menos: velocidad de la voz.
+- Re Pág y Av Pág: volumen.
+- L: cambiar de idioma (se anuncia en el idioma nuevo).
+- Escape: abrir el menú normal de Ventoy.
+
+Si no se pulsa ninguna tecla durante 30 segundos, se repiten las instrucciones.
+
+Nota: las letras H, L y R son órdenes, así que no sirven para saltar a
+imágenes que empiezan con esas letras. Use las flechas para llegar a ellas.
+
+### Si no hay sonido
+
+Bootvoice nunca queda en silencio: si no encuentra tarjeta de sonido, usa
+pitidos del altavoz interno del PC.
+
+- Al moverse por la lista: un tono; más grave cerca del principio y más agudo
+  cerca del final.
+- Principio o fin de la lista: dos tonos graves.
+- Pregunta de confirmación: dos tonos que suben.
+- Elección aceptada: tres tonos que suben.
+- Error: un tono grave y largo.
+
+## Configuración
+
+El archivo `bootvoice.json`, en la raíz de la memoria, guarda las preferencias.
+Los cambios hechos con el teclado (idioma, velocidad, volumen) se guardan ahí.
+
+```json
+{
+    "language": "es",
+    "voice": "",
+    "rate": 160,
+    "volume": 80,
+    "idle_repeat_seconds": 30,
+    "aliases": {
+        "/iso/Win11_24H2_Spanish_x64.iso": "Windows 11 para reinstalar"
+    }
+}
+```
+
+- `language`: idioma de la interfaz (`es`, `en`).
+- `voice`: voz de espeak-ng. Vacío: la del idioma (por ejemplo `es-419`).
+- `rate`: velocidad de la voz, de 80 a 400 palabras por minuto.
+- `volume`: volumen, de 10 a 100.
+- `idle_repeat_seconds`: segundos sin teclas antes de repetir las instrucciones.
+  0 desactiva la repetición.
+- `aliases`: nombre que se leerá para cada imagen.
+
+Bootvoice también usa los alias de `menu_alias` de `ventoy.json`.
+Si una imagen tiene alias en los dos archivos, se usa el de `bootvoice.json`.
+
+### Cómo se leen los nombres de archivo
+
+Sin alias, el nombre del archivo se convierte en texto legible:
+
+- `ubuntu-24.04.1-desktop-amd64.iso` se lee "Ubuntu 24.04.1 escritorio, 64 bits".
+- `debian-12.7.0-amd64-netinst.iso` se lee "Debian 12.7.0 instalación por red, 64 bits".
+- `Win11_23H2_Spanish_x64v2.iso` se lee "Windows 11 23H2 español, 64 bits".
+
+Para comprobar cómo se leerá un nombre:
+
+```bash
+out/bootvoice name -lang es mi-imagen.iso
+```
+
+## Traducciones
+
+Los textos están en `internal/i18n/lang/` (un archivo JSON por idioma).
+Para añadir o corregir un idioma sin recompilar, copie el archivo a la carpeta
+`/bootvoice/lang/` de la memoria, por ejemplo `/bootvoice/lang/pt.json`.
+
+Cada archivo tiene:
+
+- `code`, `name` y `voice` (voz de espeak-ng).
+- `messages`: los mensajes de la interfaz.
+- `words`: palabras de los nombres de archivo a traducir (por ejemplo `desktop`).
+- `arch`: arquitecturas (por ejemplo `amd64` a "64 bits").
+- `files`: tipo de archivo que se añade al nombre (por ejemplo `img`).
+
+## Cómo funciona
+
+- `ventoy.json` contiene `"VTOY_DEFAULT_IMAGE": "F6>bootvoice"`. Así Ventoy
+  ejecuta `/ventoy/ventoy_grub.cfg` en cada arranque, antes de su menú.
+- Ese archivo lee la variable `bv_next` de `/bootvoice/grubenv` (el mismo
+  formato que usa `grub-reboot`).
+  - Si hay una imagen pedida, borra el pedido, comprueba que se borró, y la arranca.
+  - Si no hay pedido, arranca `bootvoice.iso`.
+  - Si algo falla, se muestra el menú normal de Ventoy. La memoria nunca queda
+    sin poder arrancar.
+- `bootvoice.iso` es un Linux mínimo (kernel de Ubuntu 24.04 e initramfs con
+  busybox, ALSA y espeak-ng). El selector está escrito en Go.
+- Al elegir, el selector escribe `bv_next` y reinicia.
+
+Más detalles: [docs/fase0-informe.md](docs/fase0-informe.md).
+
+## Compilar
+
+En Ubuntu 24.04 (o Debian reciente):
+
+```bash
+sudo apt install golang gcc curl zstd cpio kmod grub-common grub-pc-bin grub-efi-amd64-bin xorriso mtools binutils
+```
+
+```bash
+scripts/build.sh
+```
+
+El resultado queda en `out/`: `bootvoice.iso` (unos 37 MB), `ventoy_grub.cfg`,
+`bootvoice` (programa para instalar) y `SHA256SUMS`.
+
+Los paquetes de Ubuntu se descargan de snapshot.ubuntu.com con fecha fija y se
+verifican con SHA-256 (`build/packages.lock`).
+
+## Pruebas
+
+- Pruebas unitarias: `go test ./...`
+- Mecanismo de arranque único con Ventoy real en QEMU: `sudo tests/fase0/oneshot_qemu.sh`
+- Prueba de punta a punta en QEMU, BIOS y UEFI, con audio:
+  `sudo tests/e2e/e2e_qemu.sh all out`
+
+## Limitaciones conocidas
+
+- Solo x86_64.
+- Muchos portátiles recientes usan sonido Intel SOF, que necesita firmware que
+  todavía no se incluye. En esos equipos se usarán pitidos.
+- Arranque seguro (Secure Boot): depende de la configuración de Ventoy; no probado.
+- Probado con la partición de datos en exFAT (la opción por defecto de Ventoy).
+  NTFS, FAT32 y ext4 no se probaron todavía.
+- Los instaladores que reinician varias veces (Windows) vuelven a Bootvoice en
+  el segundo arranque, igual que Ventoy vuelve a su menú.
+
+## Licencia
+
+GPLv3. Ver [LICENSE](LICENSE).
