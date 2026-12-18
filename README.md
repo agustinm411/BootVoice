@@ -96,6 +96,61 @@ pitidos del altavoz interno del PC.
 - Elección aceptada: tres tonos que suben.
 - Error: un tono grave y largo.
 
+## El sistema elegido arranca con voz
+
+Si Bootvoice reconoce la imagen, la arranca en su modo con voz, sin tocar
+el menú de la imagen. Al leer la lista lo anuncia: "1 de 3, Arch Linux,
+arranca con voz".
+
+| Imagen | Qué se activa |
+|---|---|
+| Arch Linux | entrada "with speech" (espeakup) |
+| Debian, instalador (netinst o DVD) | "Install with speech synthesis" |
+| Ubuntu escritorio 24.04 | lector de pantalla Orca, en el idioma de Bootvoice |
+
+Para otras imágenes conocidas, Bootvoice dice el atajo antes de arrancar:
+
+- Fedora Workstation: "Para activar el lector de pantalla, pulse Súper, Alt y S".
+- Windows: "Para activar el Narrador, pulse Control, Windows y Enter".
+
+Solo se cambia ese arranque. Las entradas que Bootvoice añade a `ventoy.json`
+se quitan la próxima vez que arranca Bootvoice. Desde el menú normal de
+Ventoy las imágenes arrancan como siempre.
+
+Si `ventoy.json` ya tiene `conf_replace` o `injection` propios para esa
+imagen, Bootvoice no los toca y la imagen arranca como está.
+
+Para desactivarlo: `"target_accessibility": false` en `bootvoice.json`.
+
+### Reglas
+
+Cada distribución tiene una regla en JSON (`internal/a11y/rules/`). Se pueden
+añadir o corregir sin recompilar, en la carpeta `/bootvoice/a11y/rules/` de la
+memoria. Una regla con el mismo `id` reemplaza a la incluida.
+
+Una regla tiene:
+
+- `match`: cómo reconocer la imagen. `exists` (archivos que deben estar),
+  `absent` (que no deben estar), `contains` (archivo y texto).
+- `replace`: archivos de la imagen a cambiar (plugin `conf_replace` de
+  Ventoy, como máximo 2 por modo). Cada uno con `modes` (`legacy`, `uefi`,
+  vacío: ambos), `file`, `img` (1 para cambiarlo también dentro de la imagen
+  EFI) y `edits`:
+  - `find` y `replace`: expresión regular de Go; `count` limita los cambios.
+  - `require`: expresión que debe estar.
+  - `prepend`, `append`: texto al principio o al final.
+  - Se puede usar `{locale}` (por ejemplo `es_MX.UTF-8`) y `{lang}`.
+- `inject`: archivos que se añaden al initramfs (plugin `injection`).
+- `hint`: mensaje con el atajo, si la imagen no tiene modo con voz automático.
+
+Si un cambio no encuentra lo que busca, la imagen arranca como está.
+
+Para ver qué regla reconoce cada imagen:
+
+```bash
+out/bootvoice a11y -target /media/VENTOY -mode uefi /iso/mi-imagen.iso
+```
+
 ## Configuración
 
 El archivo `bootvoice.json`, en la raíz de la memoria, guarda las preferencias.
@@ -108,6 +163,7 @@ Los cambios hechos con el teclado (idioma, velocidad, volumen) se guardan ahí.
     "rate": 160,
     "volume": 80,
     "idle_repeat_seconds": 30,
+    "target_accessibility": true,
     "aliases": {
         "/iso/Win11_24H2_Spanish_x64.iso": "Windows 11 para reinstalar"
     }
@@ -120,6 +176,7 @@ Los cambios hechos con el teclado (idioma, velocidad, volumen) se guardan ahí.
 - `volume`: volumen, de 10 a 100.
 - `idle_repeat_seconds`: segundos sin teclas antes de repetir las instrucciones.
   0 desactiva la repetición.
+- `target_accessibility`: arrancar la imagen elegida en su modo con voz.
 - `aliases`: nombre que se leerá para cada imagen.
 
 Bootvoice también usa los alias de `menu_alias` de `ventoy.json`.
@@ -166,8 +223,12 @@ Cada archivo tiene:
 - `bootvoice.iso` es un Linux mínimo (kernel de Ubuntu 24.04 e initramfs con
   busybox, ALSA y espeak-ng). El selector está escrito en Go.
 - Al elegir, el selector escribe `bv_next` y reinicia.
+- Para el arranque con voz, el selector lee la ISO (ISO9660, sin montarla),
+  genera copias modificadas de sus menús en `/bootvoice/a11y/` y añade
+  entradas `conf_replace` / `injection` a `ventoy.json` solo para esa imagen.
 
-Más detalles: [docs/fase0-informe.md](docs/fase0-informe.md).
+Más detalles: [docs/fase0-informe.md](docs/fase0-informe.md) y
+[docs/fase2a-informe.md](docs/fase2a-informe.md).
 
 ## Compilar
 
@@ -193,6 +254,8 @@ verifican con SHA-256 (`build/packages.lock`).
 - Mecanismo de arranque único con Ventoy real en QEMU: `sudo tests/fase0/oneshot_qemu.sh`
 - Prueba de punta a punta en QEMU, BIOS y UEFI, con audio:
   `sudo tests/e2e/e2e_qemu.sh all out`
+- Arranque con voz en ISOs reales (Arch, Debian, Ubuntu; hay que descargarlas):
+  `sudo tests/e2e/a11y_qemu.sh DIR_ISOS uefi out`
 
 ## Limitaciones conocidas
 
@@ -204,6 +267,9 @@ verifican con SHA-256 (`build/packages.lock`).
   NTFS, FAT32 y ext4 no se probaron todavía.
 - Los instaladores que reinician varias veces (Windows) vuelven a Bootvoice en
   el segundo arranque, igual que Ventoy vuelve a su menú.
+
+- Arranque con voz: probado con Arch 2026.12, Debian 13.8 netinst y
+  Ubuntu 24.04.5 escritorio. Otras versiones pueden necesitar cambios en las reglas.
 
 ## Licencia
 

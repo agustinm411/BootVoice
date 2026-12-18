@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/agustinm411/bootvoice/internal/a11y"
 	"github.com/agustinm411/bootvoice/internal/grubenv"
 	"github.com/agustinm411/bootvoice/internal/ventoyjson"
 )
@@ -51,6 +52,12 @@ func TestInstallUninstallRoundTrip(t *testing.T) {
 		t.Fatal("falta bootvoice.json")
 	}
 	if err := SetNext(root, "/iso/x.iso"); err != nil {
+		t.Fatal(err)
+	}
+	// Entrada de voz one-shot pendiente: la desinstalación también la quita.
+	if err := a11y.Apply(root, &a11y.Plan{Image: "/iso/x.iso", Mode: a11y.UEFI,
+		Files:   []a11y.GenFile{{Name: "x-1-grub.cfg", Data: []byte("x")}},
+		Replace: []a11y.ReplaceEntry{{Org: "/boot/grub/grub.cfg", New: a11y.Dir + "/x-1-grub.cfg"}}}); err != nil {
 		t.Fatal(err)
 	}
 

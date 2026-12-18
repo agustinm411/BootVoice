@@ -1,0 +1,9 @@
+{
+    "id": "fedora-workstation",
+    "name": "Fedora Workstation",
+    "match": {
+        "exists": ["/LiveOS/squashfs.img"],
+        "contains": [{"file": "/boot/grub2/grub.cfg", "text": "Fedora-Workstation-Live"}]
+    },
+    "hint": "hint_gnome_orca"
+}

@@ -205,3 +205,42 @@ func TestHelp(t *testing.T) {
 		t.Fatal(h)
 	}
 }
+
+func TestTargetAccessibility(t *testing.T) {
+	s, out, act := setup(t, "/iso/ubuntu-24.04.1-desktop-amd64.iso", "/iso/win.iso", "/iso/otra.iso")
+	calls := 0
+	s.SetDescriber(func(p string) (bool, string) {
+		calls++
+		switch p {
+		case "/iso/ubuntu-24.04.1-desktop-amd64.iso":
+			return true, ""
+		case "/iso/win.iso":
+			return false, "hint_narrator"
+		}
+		return false, ""
+	})
+	s.Start()
+	if !strings.HasSuffix(out.last(), "1 de 3, Ubuntu 24.04.1 escritorio, 64 bits, arranca con voz") {
+		t.Fatal(out.last())
+	}
+	s.Handle(ck(keys.Enter))
+	if out.last() != "¿Arrancar Ubuntu 24.04.1 escritorio, 64 bits, arranca con voz? Enter para sí, Escape para no." {
+		t.Fatal(out.last())
+	}
+	s.Handle(ck(keys.Esc))
+	s.Handle(ck(keys.Down))
+	if out.last() != "2 de 3, Windows de casa" {
+		t.Fatal(out.last())
+	}
+	s.Handle(ck(keys.Enter))
+	if out.last() != "Para activar el Narrador, pulse Control, Windows y Enter. ¿Arrancar Windows de casa? Enter para sí, Escape para no." {
+		t.Fatal(out.last())
+	}
+	s.Handle(ck(keys.Enter))
+	if act.booted != "/iso/win.iso" || out.last() != "Arrancando Windows de casa. Reiniciando. Para activar el Narrador, pulse Control, Windows y Enter." {
+		t.Fatal(act.booted, out.last())
+	}
+	if calls != 2 {
+		t.Errorf("se consultó %d veces (debía guardarse el resultado)", calls)
+	}
+}

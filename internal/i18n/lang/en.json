@@ -2,7 +2,11 @@
     "code": "en",
     "name": "English",
     "voice": "en-us",
+    "locale": "en_US.UTF-8",
     "messages": {
+        "with_speech": "starts with speech",
+        "hint_gnome_orca": "To turn on the screen reader, press Super, Alt and S.",
+        "hint_narrator": "To turn on Narrator, press Control, Windows and Enter.",
         "welcome": "Bootvoice, spoken image selector.",
         "instructions": "Use up and down arrows to choose. Enter to boot. H for help. Escape for the Ventoy menu.",
         "help": "Help. Up and down arrows: move through the list. Enter: boot the chosen image. A letter: jump to the first image starting with that letter. R: repeat. H or F1: this help. Plus and minus: speech rate. Page Up and Page Down: volume. L: change language. Escape: normal Ventoy menu.",

@@ -8,6 +8,7 @@
 //	    "rate": 160,
 //	    "volume": 80,
 //	    "idle_repeat_seconds": 30,
+//	    "target_accessibility": true,
 //	    "aliases": { "/iso/win11.iso": "Windows 11 de la oficina" }
 //	}
 //
@@ -29,16 +30,19 @@ const (
 )
 
 type Config struct {
-	Language   string            `json:"language"`
-	Voice      string            `json:"voice"`
-	Rate       int               `json:"rate"`
-	Volume     int               `json:"volume"`
-	IdleRepeat int               `json:"idle_repeat_seconds"`
-	Aliases    map[string]string `json:"aliases"`
+	Language   string `json:"language"`
+	Voice      string `json:"voice"`
+	Rate       int    `json:"rate"`
+	Volume     int    `json:"volume"`
+	IdleRepeat int    `json:"idle_repeat_seconds"`
+	// TargetAccessibility: arrancar la imagen elegida en su modo con voz
+	// cuando hay una regla para ella.
+	TargetAccessibility bool              `json:"target_accessibility"`
+	Aliases             map[string]string `json:"aliases"`
 }
 
 func Default() Config {
-	return Config{Language: "es", Rate: 160, Volume: 80, IdleRepeat: 30, Aliases: map[string]string{}}
+	return Config{Language: "es", Rate: 160, Volume: 80, IdleRepeat: 30, TargetAccessibility: true, Aliases: map[string]string{}}
 }
 
 // Clamp corrige valores fuera de rango.
@@ -92,7 +96,8 @@ func ventoyjsonTrimBOM(b []byte) []byte {
 	return b
 }
 
-// Save guarda language, voice, rate, volume e idle_repeat_seconds, conservando
+// Save guarda language, voice, rate, volume, idle_repeat_seconds y
+// target_accessibility, conservando
 // el resto del archivo. Si el archivo existente es inválido, lo reemplaza
 // (dejando copia .bak).
 func Save(path string, c Config) error {
@@ -110,6 +115,7 @@ func Save(path string, c Config) error {
 	root.Obj.Set("rate", num(c.Rate))
 	root.Obj.Set("volume", num(c.Volume))
 	root.Obj.Set("idle_repeat_seconds", num(c.IdleRepeat))
+	root.Obj.Set("target_accessibility", &ventoyjson.Value{Raw: json.RawMessage(strconv.FormatBool(c.TargetAccessibility))})
 	if root.Obj.Get("aliases") == nil {
 		root.Obj.Set("aliases", &ventoyjson.Value{Obj: &ventoyjson.Object{}})
 	}

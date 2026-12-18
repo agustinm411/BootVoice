@@ -1,0 +1,24 @@
+{
+    "id": "ubuntu-desktop",
+    "name": "Ubuntu escritorio",
+    "match": {
+        "exists": ["/casper/initrd", "/boot/grub/grub.cfg"],
+        "contains": [{"file": "/boot/grub/grub.cfg", "text": "menuentry \"Try or Install Ubuntu\""}]
+    },
+    "replace": [
+        {
+            "file": "/boot/grub/grub.cfg",
+            "edits": [
+                {"find": "(?m)^set timeout=.*$", "replace": "set timeout=2"},
+                {"find": "---", "replace": "locale={locale} ---", "count": 1}
+            ]
+        }
+    ],
+    "inject": [
+        {
+            "files": [
+                {"path": "scripts/casper-bottom/30accessibility", "source": "files/ubuntu-30accessibility", "mode": "0755"}
+            ]
+        }
+    ]
+}

@@ -137,3 +137,30 @@ sudo tests/fase2/a11y_proto.sh DIR_ISOS out DIR_TRABAJO uefi arch debian ubuntu
 ```
 
 Resultados en la matriz de arriba.
+
+## Decisión e implementación (2A-2)
+
+Elegida la opción B (one-shot), con C (aviso del atajo) para las imágenes
+conocidas sin modo con voz automático.
+
+- `internal/iso9660`: lector ISO9660 en Go (Rock Ridge, sin montar).
+- `internal/a11y`: reglas JSON (`rules/`), plan por modo (BIOS/UEFI),
+  escritura de las entradas en `ventoy.json` y limpieza.
+  - Las entradas propias se reconocen porque apuntan a `/bootvoice/a11y/`.
+  - Se usa `conf_replace_uefi` / `_legacy` (o `injection_*`) si el usuario
+    ya tiene esa sección; si no, la sección general.
+  - Si el usuario ya configuró `conf_replace` o `injection` para esa imagen
+    (también `injection` por carpeta, `parent`), no se toca nada.
+  - Si un cambio de la regla no encuentra su texto, la imagen arranca como está.
+- Selector: "arranca con voz" en la lista y en la confirmación; el atajo
+  (Fedora, Windows) antes de la confirmación y al arrancar.
+- Al iniciar, Bootvoice quita las entradas del arranque anterior y borra los
+  archivos generados (con `sync`, por si el equipo se apaga en el selector).
+- Desinstalar también quita las entradas pendientes.
+- Ubuntu: el script inyectado activa Orca y deja un relanzador (si Orca no
+  corre a los 30 s, se relanza; hasta 5 veces).
+- `bootvoice.json`: `"target_accessibility": true` por defecto.
+- Subcomandos: `bootvoice a11y` (qué regla reconoce cada imagen) y
+  `bootvoice set-next -a11y`.
+- Prueba E2E: `tests/e2e/a11y_qemu.sh`. Elige la ISO con el teclado en
+  Bootvoice, arranca la ISO grabando el audio y comprueba la limpieza.

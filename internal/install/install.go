@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/agustinm411/bootvoice/internal/a11y"
 	"io"
 	"os"
 	"path/filepath"
@@ -115,6 +116,7 @@ func Uninstall(root string) error {
 	st := loadState(p)
 	if _, err := os.Stat(p.VentoyJSON()); err == nil {
 		if err := ventoyjson.UpdateFile(p.VentoyJSON(), func(v *ventoyjson.Value) error {
+			a11y.Strip(v) // entradas de voz one-shot pendientes
 			return ventoyjson.Uninstall(v, st.Previous)
 		}); err != nil {
 			return err

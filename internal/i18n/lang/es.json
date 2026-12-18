@@ -2,7 +2,11 @@
     "code": "es",
     "name": "Español",
     "voice": "es-419",
+    "locale": "es_MX.UTF-8",
     "messages": {
+        "with_speech": "arranca con voz",
+        "hint_gnome_orca": "Para activar el lector de pantalla, pulse Súper, Alt y S.",
+        "hint_narrator": "Para activar el Narrador, pulse Control, Windows y Enter.",
         "welcome": "Bootvoice, selector hablado de imágenes.",
         "instructions": "Use flechas arriba y abajo para elegir. Enter para arrancar. H para ayuda. Escape para el menú de Ventoy.",
         "help": "Ayuda. Flechas arriba y abajo: moverse por la lista. Enter: arrancar la imagen elegida. Una letra: saltar a la primera imagen con esa letra. R: repetir. H o F1: esta ayuda. Más y menos: velocidad de la voz. Re Pág y Av Pág: volumen. L: cambiar idioma. Escape: menú normal de Ventoy.",
