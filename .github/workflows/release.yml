@@ -1,0 +1,77 @@
+# Bootvoice — publicación de una versión.
+#
+# Al subir una etiqueta vX.Y.Z (igual al archivo VERSION):
+#   1. Corre toda la CI (pruebas, compilación reproducible, E2E en QEMU).
+#   2. Arma el ZIP (scripts/package.sh) y las notas (scripts/release-notes.sh).
+#   3. Crea la publicación en GitHub con el ZIP y su SHA-256.
+#
+# Ejecución manual (workflow_dispatch) en cualquier rama: hace los pasos 1 y 2
+# y deja el ZIP como artefacto, sin publicar. Sirve para probar.
+name: Publicación
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+
+  package:
+    needs: ci
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: bootvoice-build
+          path: out
+      - name: Versión
+        id: version
+        run: |
+          v=$(tr -d ' \n' < VERSION)
+          [ "$(tr -d ' \n' < out/VERSION)" = "$v" ] || { echo "::error::out/VERSION no coincide con VERSION"; exit 1; }
+          if [ "$GITHUB_REF_TYPE" = tag ] && [ "$GITHUB_REF_NAME" != "v$v" ]; then
+            echo "::error::La etiqueta $GITHUB_REF_NAME no coincide con VERSION ($v)"
+            exit 1
+          fi
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+      - name: ZIP y notas
+        run: |
+          chmod +x out/bootvoice
+          SOURCE_DATE_EPOCH=$(git log -1 --format=%ct) scripts/package.sh out dist
+          scripts/release-notes.sh "${{ steps.version.outputs.version }}" > dist/NOTAS.md
+          cat dist/NOTAS.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bootvoice-release
+          path: dist/
+          retention-days: 30
+
+  publish:
+    if: github.ref_type == 'tag'
+    needs: package
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: bootvoice-release
+          path: dist
+      - name: Crear la publicación
+        env:
+          GH_TOKEN: ${{ github.token }}
+          V: ${{ needs.package.outputs.version }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" \
+            --title "Bootvoice $V" --notes-file dist/NOTAS.md \
+            dist/bootvoice-*.zip dist/bootvoice-*.zip.sha256

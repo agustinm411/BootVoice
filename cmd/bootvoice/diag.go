@@ -54,7 +54,7 @@ func (d *diagLog) write() {
 	}
 	var b bytes.Buffer
 	sec := func(title string) { fmt.Fprintf(&b, "\n== %s ==\n", title) }
-	b.WriteString("Bootvoice — diagnóstico de sonido\n")
+	b.WriteString("Bootvoice " + version + " — diagnóstico de sonido\n")
 	fmt.Fprintf(&b, "segundos desde el arranque: %s\n", uptime())
 	fmt.Fprintf(&b, "UEFI: %v\n", system.UEFI())
 	sec("núcleo")

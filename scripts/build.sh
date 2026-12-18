@@ -16,6 +16,9 @@ OUT=${1:-$REPO/out}
 WORK=${WORK:-$OUT/work}
 CACHE=${CACHE:-$OUT/cache}
 LOCK=$REPO/build/packages.lock
+# Versión: archivo VERSION (en una publicación, el workflow comprueba que
+# coincida con la etiqueta vX.Y.Z).
+VERSION=${BOOTVOICE_VERSION:-$(tr -d ' \n' < "$REPO/VERSION")}
 export SOURCE_DATE_EPOCH=${SOURCE_DATE_EPOCH:-$(git -C "$REPO" log -1 --format=%ct 2>/dev/null || echo 1734480000)}
 export TZ=UTC LC_ALL=C
 LIBDIR=usr/lib/x86_64-linux-gnu
@@ -70,7 +73,7 @@ done
 # Selector (Go, estático)
 log "Compilando el selector"
 (cd "$REPO" && CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -buildvcs=false \
-    -ldflags="-s -w -buildid=" -o "$ROOT/usr/bin/bootvoice" ./cmd/bootvoice)
+    -ldflags="-s -w -buildid= -X main.version=$VERSION" -o "$ROOT/usr/bin/bootvoice" ./cmd/bootvoice)
 
 # espeak-ng, aplay, amixer + bibliotecas
 install -m 0755 "$DEBX/usr/bin/espeak-ng" "$DEBX/usr/bin/aplay" "$DEBX/usr/bin/amixer" "$DEBX/usr/bin/alsaucm" "$ROOT/usr/bin/"
@@ -216,6 +219,7 @@ rm -rf "$WORK/mkrescue.iso" "$TREE"
 
 cp "$REPO/ventoy/ventoy_grub.cfg" "$OUT/ventoy_grub.cfg"
 cp "$ROOT/usr/bin/bootvoice" "$OUT/bootvoice"   # para el instalador (x86_64)
+echo "$VERSION" > "$OUT/VERSION"
 (cd "$OUT" && sha256sum bootvoice.iso ventoy_grub.cfg bootvoice > SHA256SUMS)
 
 log "Listo"

@@ -1,0 +1,24 @@
+# Cambios
+
+Formato: una sección por versión, la más nueva arriba. Las notas de cada
+publicación salen de aquí (`scripts/release-notes.sh`).
+
+## 0.3.0
+
+Primera versión publicada.
+
+- Selector hablado de imágenes para Ventoy: lista las ISO/IMG/VHD/EFI de la
+  memoria, lee los nombres en voz alta y arranca la elegida una sola vez.
+- Teclas: flechas, Inicio, Fin, Enter con confirmación, letras (Shift+H, L y R
+  para esas letras), R repetir, H o F1 ayuda, + y - velocidad, Re Pág y Av Pág
+  volumen, L idioma, Escape menú de Ventoy.
+- Español (por defecto) e inglés; traducciones en JSON.
+- Pitidos del altavoz interno si no hay tarjeta de sonido.
+- El sistema elegido arranca con voz cuando se conoce cómo: Arch, Debian
+  (instalador) y Ubuntu escritorio; avisos para Fedora y Windows.
+- Sonido de portátiles modernos (Intel SOF, SoundWire, perfiles UCM) y
+  registro de diagnóstico `bootvoice/diag.log`.
+- Entrada "Disco interno del equipo".
+- Memoria en exFAT, NTFS, FAT32 o ext4.
+- Secure Boot (con registro de la clave de Ventoy guiado por teclas).
+- BIOS y UEFI x86_64. Imagen reproducible.

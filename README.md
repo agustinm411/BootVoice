@@ -31,14 +31,32 @@ Idioma por defecto: español. También incluye inglés, y se pueden añadir más
 
 Desde Linux, con la memoria conectada:
 
-1. Obtener los archivos `bootvoice.iso`, `ventoy_grub.cfg` y `bootvoice`
-   (de una versión publicada, o compilando: ver "Compilar").
-2. Averiguar el nombre del disco de la memoria, por ejemplo con `lsblk`.
-3. Ejecutar:
+1. Descargar el ZIP de la última versión desde la página de publicaciones
+   (Releases) del proyecto en GitHub, por ejemplo
+   `bootvoice-0.3.0-linux-x86_64.zip`, y su archivo `.sha256`.
+2. Comprobar y descomprimir:
 
 ```bash
-sudo scripts/install.sh --from out /dev/sdX
+sha256sum -c bootvoice-0.3.0-linux-x86_64.zip.sha256
 ```
+
+```bash
+unzip bootvoice-0.3.0-linux-x86_64.zip
+```
+
+3. Averiguar el nombre del disco de la memoria, por ejemplo con `lsblk`.
+4. Entrar a la carpeta y ejecutar el instalador:
+
+```bash
+cd bootvoice-0.3.0
+```
+
+```bash
+sudo ./install.sh /dev/sdX
+```
+
+Si compiló Bootvoice usted mismo (ver "Compilar"), use
+`sudo scripts/install.sh --from out /dev/sdX` desde el repositorio.
 
 Cambie `/dev/sdX` por el disco de su memoria. El instalador:
 
@@ -283,6 +301,23 @@ El resultado queda en `out/`: `bootvoice.iso` (unos 64 MB), `ventoy_grub.cfg`,
 
 Los paquetes de Ubuntu se descargan de snapshot.ubuntu.com con fecha fija y se
 verifican con SHA-256 (`build/packages.lock`).
+
+Las dependencias de Ubuntu 24.04 se pueden instalar con
+`sudo scripts/ci-deps.sh build` (o `e2e` para las pruebas en QEMU).
+
+### Publicar una versión
+
+1. Cambiar el número en `VERSION` y añadir la sección en `CHANGELOG.md` y
+   `CHANGELOG.en.md`.
+2. Subir una etiqueta igual, por ejemplo `v0.3.0`.
+3. La acción "Publicación" de GitHub corre toda la CI (pruebas, compilación
+   doble para comprobar que es reproducible, pruebas en QEMU), arma el ZIP con
+   `scripts/package.sh` y crea la publicación con las notas de los dos
+   CHANGELOG.
+
+La misma acción se puede lanzar a mano en cualquier rama: arma el ZIP sin
+publicarlo. `bootvoice version` muestra la versión, que también aparece en
+`bootvoice/diag.log`.
 
 ## Pruebas
 

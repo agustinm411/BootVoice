@@ -1,0 +1,55 @@
+#!/bin/bash
+# Bootvoice — arma el ZIP de una versión a partir de una compilación. GPLv3.
+#
+# Uso: scripts/package.sh [dir_build] [dir_destino]
+#   dir_build:   salida de scripts/build.sh (por defecto out/)
+#   dir_destino: dónde dejar el ZIP (por defecto dist/)
+#
+# El ZIP es reproducible: orden, fechas y permisos fijos (SOURCE_DATE_EPOCH).
+# Contiene una carpeta bootvoice-VERSIÓN/ con la ISO, el instalador para
+# Linux, la documentación y SHA256SUMS de todos los archivos.
+set -euo pipefail
+
+REPO=$(cd "$(dirname "$0")/.." && pwd)
+OUT=${1:-$REPO/out}
+DIST=${2:-$REPO/dist}
+VERSION=$(tr -d ' \n' < "$OUT/VERSION")
+export SOURCE_DATE_EPOCH=${SOURCE_DATE_EPOCH:-$(git -C "$REPO" log -1 --format=%ct 2>/dev/null || echo 1734480000)}
+NAME=bootvoice-$VERSION
+STAGE=$(mktemp -d)
+trap 'rm -rf "$STAGE"' EXIT
+D=$STAGE/$NAME
+mkdir -p "$D/docs"
+
+(cd "$OUT" && sha256sum -c --quiet SHA256SUMS) || { echo "SHA256SUMS no coincide en $OUT" >&2; exit 1; }
+cp "$OUT/bootvoice.iso" "$OUT/ventoy_grub.cfg" "$OUT/bootvoice" "$D/"
+cp "$REPO/scripts/install.sh" "$D/install.sh"
+cp "$REPO/README.md" "$REPO/README.en.md" "$REPO/LICENSE" "$REPO/CHANGELOG.md" "$REPO/CHANGELOG.en.md" "$D/"
+cp "$REPO/docs/prueba-hardware.md" "$REPO/docs/secure-boot.md" "$D/docs/"
+chmod 0755 "$D/bootvoice" "$D/install.sh"
+(cd "$D" && find . -type f ! -name SHA256SUMS | LC_ALL=C sort | sed 's|^\./||' | xargs sha256sum > SHA256SUMS)
+
+mkdir -p "$DIST"
+ZIP=$DIST/$NAME-linux-x86_64.zip
+python3 - "$STAGE" "$NAME" "$ZIP" "$SOURCE_DATE_EPOCH" <<'PY'
+import os, sys, time, zipfile
+stage, name, out, epoch = sys.argv[1], sys.argv[2], sys.argv[3], int(sys.argv[4])
+date = time.gmtime(max(epoch, 315532800))[:6]  # ZIP no admite fechas antes de 1980
+files = []
+for root, _, names in os.walk(os.path.join(stage, name)):
+    for n in names:
+        files.append(os.path.relpath(os.path.join(root, n), stage))
+with zipfile.ZipFile(out, "w") as z:
+    for rel in sorted(files):
+        p = os.path.join(stage, rel)
+        info = zipfile.ZipInfo(rel, date)
+        info.external_attr = ((0o755 if os.access(p, os.X_OK) else 0o644) | 0o100000) << 16
+        info.create_system = 3
+        # La ISO ya está comprimida: se guarda tal cual.
+        info.compress_type = zipfile.ZIP_STORED if rel.endswith(".iso") else zipfile.ZIP_DEFLATED
+        with open(p, "rb") as f:
+            z.writestr(info, f.read(), compresslevel=9)
+PY
+(cd "$DIST" && sha256sum "$(basename "$ZIP")" > "$(basename "$ZIP").sha256")
+ls -l "$ZIP"
+cat "$ZIP.sha256"

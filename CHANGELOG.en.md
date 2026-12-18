@@ -1,0 +1,24 @@
+# Changes
+
+One section per version, newest first. Release notes are taken from here
+and from CHANGELOG.md (`scripts/release-notes.sh`).
+
+## 0.3.0
+
+First published version.
+
+- Spoken image selector for Ventoy: lists the ISO/IMG/VHD/EFI files on the
+  drive, reads their names aloud and boots the chosen one once.
+- Keys: arrows, Home, End, Enter with confirmation, letters (Shift+H, L and R
+  for those letters), R repeat, H or F1 help, + and - rate, Page Up and Page
+  Down volume, L language, Escape Ventoy menu.
+- Spanish (default) and English; translations in JSON.
+- PC speaker beeps when there is no sound card.
+- The chosen system boots with speech when the way is known: Arch, Debian
+  (installer) and Ubuntu desktop; hints for Fedora and Windows.
+- Sound on modern laptops (Intel SOF, SoundWire, UCM profiles) and a
+  diagnostic log `bootvoice/diag.log`.
+- "Internal disk of this computer" entry.
+- Drive in exFAT, NTFS, FAT32 or ext4.
+- Secure Boot (Ventoy key enrollment guided by keys).
+- BIOS and UEFI x86_64. Reproducible image.

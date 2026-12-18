@@ -87,6 +87,7 @@ func cmdRun(args []string) error {
 	noReboot := fs.Bool("no-reboot", false, "no reiniciar al terminar (pruebas)")
 	fs.Parse(args)
 	log := newLogger()
+	log.Printf("Bootvoice %s", version)
 
 	// 1. Pitido inmediato y audio.
 	beeper := speech.NewBeeper()
