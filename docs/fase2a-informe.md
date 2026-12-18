@@ -157,10 +157,32 @@ conocidas sin modo con voz automático.
 - Al iniciar, Bootvoice quita las entradas del arranque anterior y borra los
   archivos generados (con `sync`, por si el equipo se apaga en el selector).
 - Desinstalar también quita las entradas pendientes.
-- Ubuntu: el script inyectado activa Orca y deja un relanzador (si Orca no
-  corre a los 30 s, se relanza; hasta 5 veces).
+- Ubuntu: el script inyectado activa Orca y deja un vigilante: durante 20
+  minutos, si Orca no está corriendo, lo relanza (hasta 10 veces); si la
+  persona lo apaga, se respeta. En QEMU sin KVM Orca aborta varias veces
+  mientras la sesión carga; en hardware real debería arrancar a la primera.
+- Idioma de la ISO destino: `locale` del archivo de idioma. Para español es
+  `es_ES.UTF-8`: con `es_MX.UTF-8` el instalador de Ubuntu queda en inglés
+  (solo ofrece "Español").
 - `bootvoice.json`: `"target_accessibility": true` por defecto.
 - Subcomandos: `bootvoice a11y` (qué regla reconoce cada imagen) y
   `bootvoice set-next -a11y`.
 - Prueba E2E: `tests/e2e/a11y_qemu.sh`. Elige la ISO con el teclado en
   Bootvoice, arranca la ISO grabando el audio y comprueba la limpieza.
+
+### Resultados de la E2E (`tests/e2e/a11y_qemu.sh`, QEMU sin KVM)
+
+Elección con el teclado en Bootvoice, arranque de la ISO con voz y limpieza:
+
+| ISO | BIOS | UEFI |
+|---|---|---|
+| Arch 2026.12.01 | 8/8, 35,9 s de voz | 8/8, 40,6 s de voz |
+| Debian 13.8 netinst | 8/8, 140,2 s | 8/8, 136,0 s |
+| Ubuntu 24.04.5 escritorio | 8/8, 37,9 s | 8/8, 35,4 s |
+
+- En Ubuntu la prueba pulsa Tab cada minuto (Orca habla al cambiar el
+  foco). En Arch y Debian no se pulsa nada: una tecla corta la lectura de
+  speakup.
+- La E2E anterior (`tests/e2e/e2e_qemu.sh all`) sigue pasando: 29/29.
+- `bootvoice.iso` sigue en 37 MB y la compilación es reproducible (dos
+  compilaciones, mismos SHA-256).

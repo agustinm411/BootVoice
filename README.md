@@ -139,7 +139,7 @@ Una regla tiene:
   - `find` y `replace`: expresión regular de Go; `count` limita los cambios.
   - `require`: expresión que debe estar.
   - `prepend`, `append`: texto al principio o al final.
-  - Se puede usar `{locale}` (por ejemplo `es_MX.UTF-8`) y `{lang}`.
+  - Se puede usar `{locale}` (por ejemplo `es_ES.UTF-8`) y `{lang}`.
 - `inject`: archivos que se añaden al initramfs (plugin `injection`).
 - `hint`: mensaje con el atajo, si la imagen no tiene modo con voz automático.
 

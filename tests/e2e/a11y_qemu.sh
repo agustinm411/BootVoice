@@ -6,7 +6,7 @@
 #     Enter). Debe anunciar "arranca con voz" y escribir las entradas one-shot
 #     en ventoy.json.
 #  2. Arranque 2: Ventoy arranca la ISO en su modo con voz. Se graba el audio
-#     (intel-hda) y se exige voz.
+#     (intel-hda) y se exigen 10 s de voz. En Ubuntu se pulsa Tab cada minuto.
 #  3. Arranque 3: vuelve Bootvoice y quita las entradas: ventoy.json queda
 #     como tras la instalación.
 #
@@ -142,6 +142,9 @@ for n in $LIST; do
     for ((i = 0; i < T; i += 60)); do
         sleep 60
         kill -0 "$QPID" 2>/dev/null || break
+        # Escritorio: una tecla por minuto, como haría una persona (Orca habla
+        # al cambiar el foco). En consola no: una tecla corta a speakup.
+        if [ "$n" = ubuntu ]; then mon "sendkey tab"; fi
         mon "screendump $W/$n-2.ppm"
     done
     stop
