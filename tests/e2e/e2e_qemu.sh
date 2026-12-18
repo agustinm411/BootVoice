@@ -7,10 +7,12 @@
 #     se pulsa Abajo, Enter, Enter -> elige beta y reinicia.
 #  3. Arranque 2: debe arrancar beta (one-shot).
 #  4. Arranque 3: debe volver Bootvoice; Escape -> pide el menú de Ventoy.
+#  Modo "nosound": sin tarjeta de sonido; se graba el altavoz interno (pitidos)
+#  y se comprueba que Bootvoice siga siendo usable.
 #
 # Requiere root, qemu-system-x86, ovmf, grub-mkrescue, exfat-fuse, parted, python3,
 # y una compilación previa: scripts/build.sh (por defecto en out/).
-# Uso: sudo tests/e2e/e2e_qemu.sh [bios|uefi|all] [dir_build] [dir_trabajo]
+# Uso: sudo tests/e2e/e2e_qemu.sh [bios|uefi|nosound|all] [dir_build] [dir_trabajo]
 set -uo pipefail
 
 MODES=${1:-all}
@@ -23,7 +25,7 @@ OVMF_VARS=${OVMF_VARS:-/usr/share/OVMF/OVMF_VARS_4M.fd}
 BOOT_TIMEOUT=${BOOT_TIMEOUT:-300}
 FAIL=0
 mkdir -p "$W/mnt"
-[ "$MODES" = all ] && MODES="bios uefi"
+[ "$MODES" = all ] && MODES="bios uefi nosound"
 
 say() { printf '%s\n' "$*"; }
 ok() { say "OK   $*"; }
@@ -70,10 +72,12 @@ qemu_start() {
     fi
     local acc=(); [ -e /dev/kvm ] && acc=(-enable-kvm -cpu host)
     rm -f "$W/mon.sock" "$W/$tag.log" "$W/$tag.wav"
-    qemu-system-x86_64 "${acc[@]}" -m 1024 -smp 2 -machine q35 "${fw[@]}" \
+    local snd=(-machine q35 -device intel-hda -device hda-duplex,audiodev=snd0)
+    [ "$mode" = nosound ] && snd=(-machine q35,pcspk-audiodev=snd0)
+    qemu-system-x86_64 "${acc[@]}" -m 1024 -smp 2 "${snd[@]}" "${fw[@]}" \
         -drive file="$W/usb.img",format=raw,if=none,id=usb \
         -device qemu-xhci -device usb-storage,drive=usb,bootindex=0 \
-        -audiodev wav,id=snd0,path="$W/$tag.wav" -device intel-hda -device hda-duplex,audiodev=snd0 \
+        -audiodev wav,id=snd0,path="$W/$tag.wav" \
         -display none -serial file:"$W/$tag.log" -monitor unix:"$W/mon.sock",server,nowait \
         -no-reboot >/dev/null 2>&1 &
     QPID=$!
@@ -102,22 +106,67 @@ wait_exit() {
 # Comprueba que el WAV no sea silencio (voz real).
 wav_has_sound() {
     python3 - "$1" <<'EOF'
-import sys, wave, struct
+import sys, wave, struct, math
 w = wave.open(sys.argv[1])
-n = w.getnframes(); ch = w.getnchannels(); sw = w.getsampwidth()
-data = w.readframes(n)
-if sw != 2 or n == 0:
+n, ch, rate = w.getnframes(), w.getnchannels(), w.getframerate()
+if w.getsampwidth() != 2 or n == 0:
     print("wav vacío"); sys.exit(1)
-vals = struct.unpack("<%dh" % (len(data)//2), data)
-loud = sum(1 for v in vals if abs(v) > 1000)
-secs = loud / ch / w.getframerate()
-print("audio no silencioso: %.1f s" % secs)
+d = struct.unpack("<%dh" % (n * ch), w.readframes(n))
+win = int(rate * 0.02) * ch
+act = sum(1 for i in range(0, len(d) - win, win)
+          if math.sqrt(sum(x * x for x in d[i:i + win]) / win) > 300)
+secs = act * 0.02
+print("voz activa: %.1f s de %.1f s" % (secs, n / rate))
+# La bienvenida completa dura unos 15 s a velocidad 160.
 sys.exit(0 if secs > 8 else 1)
 EOF
 }
 
+# Cuenta los tonos distintos del altavoz interno. QEMU solo graba mientras
+# suena (sin silencios), así que se detectan cambios de frecuencia.
+count_beeps() {
+    python3 - "$1" <<'EOF'
+import sys, wave, struct
+w = wave.open(sys.argv[1])
+n, ch, rate = w.getnframes(), w.getnchannels(), w.getframerate()
+mono = struct.unpack("<%dh" % (n * ch), w.readframes(n))[::ch] if n else ()
+win = int(rate * 0.02)
+segs, last = 0, None
+for i in range(0, len(mono) - win, win):
+    s = mono[i:i + win]
+    f = sum(1 for a, b in zip(s, s[1:]) if (a < 0) != (b < 0)) * rate / (2 * win)
+    if f < 50:
+        continue
+    if last is None or abs(f - last) / last > 0.15:
+        segs += 1
+    last = f
+print(segs)
+EOF
+}
+
+nosound_test() {
+    say "===== nosound (BIOS, sin tarjeta de sonido)"
+    newusb
+    mountp1
+    mkdir -p "$W/mnt/iso"; cp "$W/alpha.iso" "$W/beta.iso" "$W/mnt/iso/"
+    "$REPO/scripts/install.sh" --from "$OUT" --yes "$W/mnt" >/dev/null || ko "[nosound] instalación"
+    umountp1
+    qemu_start nosound nosound-1
+    wait_for nosound-1 "1 de 2, Alpha" || { ko "[nosound] Bootvoice no arrancó"; kill $QPID; return; }
+    grep -aq "sin audio" "$W/nosound-1.log" && ok "[nosound] detectó que no hay audio" || ko "[nosound] no avisó la falta de audio"
+    sleep 3
+    mon "sendkey down"; sleep 2; mon "sendkey down"; sleep 2; mon "sendkey ret"; sleep 2; mon "sendkey esc"
+    wait_for nosound-1 "decir: Cancelado. 2 de 2, Beta" 30 && ok "[nosound] navegación sin voz" || ko "[nosound] navegación"
+    sleep 2
+    kill "$QPID" 2>/dev/null; wait "$QPID" 2>/dev/null
+    b=$(count_beeps "$W/nosound-1.wav")
+    # GRUB (2) + inicio (2) + entrada (1) + movimiento (1) + fin (1) + confirmación (2) + cancelado (1)
+    [ "${b:-0}" -ge 10 ] && ok "[nosound] tonos del altavoz interno: $b" || ko "[nosound] tonos: ${b:-0}"
+}
+
 # ------------------------------------------------------------ prueba
 for mode in $MODES; do
+    if [ "$mode" = nosound ]; then nosound_test; continue; fi
     say "===== $mode"
     newusb
     mountp1
