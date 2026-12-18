@@ -37,12 +37,14 @@ type Config struct {
 	IdleRepeat int    `json:"idle_repeat_seconds"`
 	// TargetAccessibility: arrancar la imagen elegida en su modo con voz
 	// cuando hay una regla para ella.
-	TargetAccessibility bool              `json:"target_accessibility"`
-	Aliases             map[string]string `json:"aliases"`
+	TargetAccessibility bool `json:"target_accessibility"`
+	// LocalDisk: añadir al final de la lista "Arrancar desde el disco del equipo".
+	LocalDisk bool              `json:"local_disk_entry"`
+	Aliases   map[string]string `json:"aliases"`
 }
 
 func Default() Config {
-	return Config{Language: "es", Rate: 160, Volume: 80, IdleRepeat: 30, TargetAccessibility: true, Aliases: map[string]string{}}
+	return Config{Language: "es", Rate: 160, Volume: 80, IdleRepeat: 30, TargetAccessibility: true, LocalDisk: true, Aliases: map[string]string{}}
 }
 
 // Clamp corrige valores fuera de rango.
@@ -97,7 +99,7 @@ func ventoyjsonTrimBOM(b []byte) []byte {
 }
 
 // Save guarda language, voice, rate, volume, idle_repeat_seconds y
-// target_accessibility, conservando
+// target_accessibility y local_disk_entry, conservando
 // el resto del archivo. Si el archivo existente es inválido, lo reemplaza
 // (dejando copia .bak).
 func Save(path string, c Config) error {
@@ -116,6 +118,7 @@ func Save(path string, c Config) error {
 	root.Obj.Set("volume", num(c.Volume))
 	root.Obj.Set("idle_repeat_seconds", num(c.IdleRepeat))
 	root.Obj.Set("target_accessibility", &ventoyjson.Value{Raw: json.RawMessage(strconv.FormatBool(c.TargetAccessibility))})
+	root.Obj.Set("local_disk_entry", &ventoyjson.Value{Raw: json.RawMessage(strconv.FormatBool(c.LocalDisk))})
 	if root.Obj.Get("aliases") == nil {
 		root.Obj.Set("aliases", &ventoyjson.Value{Obj: &ventoyjson.Object{}})
 	}

@@ -45,6 +45,10 @@ type Actions interface {
 	SaveConfig(c config.Config)
 }
 
+// LocalDisk es la ruta especial de la entrada "Arrancar desde el disco del
+// equipo". El despachador de GRUB la reconoce.
+const LocalDisk = "LOCAL_DISK"
+
 // Describer dice si una imagen arrancará con voz y, si no, la clave del
 // mensaje con el atajo para activarla ("" si no se sabe). Puede leer la ISO:
 // el selector guarda el resultado.
@@ -63,6 +67,8 @@ type Selector struct {
 	cfg      config.Config
 	imgs     []images.Image
 	aliases  map[string]string // ruta -> alias (ventoy.json + bootvoice.json)
+	notice   string            // aviso que se dice antes de la bienvenida
+	real     int               // imágenes de la memoria (sin la entrada del disco local)
 	cur      int
 	confirm  bool
 	done     bool
@@ -80,11 +86,19 @@ func New(cat *i18n.Catalog, cfg config.Config, imgs []images.Image, ventoyAliase
 	for k, v := range cfg.Aliases {
 		s.aliases[k] = v
 	}
+	s.real = len(imgs)
+	if cfg.LocalDisk {
+		s.imgs = append(append([]images.Image(nil), imgs...), images.Image{Path: LocalDisk})
+	}
 	s.setLang(cat.Get(cfg.Language))
 	out.SetRate(cfg.Rate)
 	out.SetVolume(cfg.Volume)
 	return s
 }
+
+// SetNotice hace que Start diga primero el mensaje key (por ejemplo, un fallo
+// del arranque anterior).
+func (s *Selector) SetNotice(key string) { s.notice = key }
 
 // SetDescriber activa los anuncios de accesibilidad de la imagen destino.
 func (s *Selector) SetDescriber(d Describer) {
@@ -97,6 +111,9 @@ func (s *Selector) a11y(i int) a11yInfo {
 		return a11yInfo{}
 	}
 	p := s.imgs[i].Path
+	if p == LocalDisk {
+		return a11yInfo{}
+	}
 	if inf, ok := s.info[p]; ok {
 		return inf
 	}
@@ -135,6 +152,10 @@ func (s *Selector) setLang(l *i18n.Lang) {
 	}
 	s.out.SetVoice(voice)
 	for i := range s.imgs {
+		if s.imgs[i].Path == LocalDisk {
+			s.imgs[i].Name = s.t("local_disk")
+			continue
+		}
 		if a, ok := s.aliases[s.imgs[i].Path]; ok && a != "" {
 			s.imgs[i].Name = a
 		} else {
@@ -154,7 +175,11 @@ func (s *Selector) t(key string, args ...string) string { return s.lang.T(key, a
 // Start anuncia la bienvenida, las instrucciones y la primera entrada
 // (en una sola frase: cada mensaje nuevo interrumpe al anterior).
 func (s *Selector) Start() {
-	s.sayThenItem(s.t("welcome")+" "+s.countText()+" "+s.t("instructions"), CueInfo)
+	text := s.t("welcome") + " " + s.countText() + " " + s.t("instructions")
+	if s.notice != "" {
+		text = s.t(s.notice) + " " + text
+	}
+	s.sayThenItem(text, CueInfo)
 }
 
 // Idle se llama cuando pasan N segundos sin teclas: repite las instrucciones.
@@ -166,21 +191,21 @@ func (s *Selector) Idle() {
 		s.say(s.confirmText(), Cue{Kind: CueConfirm})
 		return
 	}
-	if len(s.imgs) == 0 {
-		s.say(s.t("none"), Cue{Kind: CueInfo})
+	if s.real == 0 {
+		s.sayThenItem(s.t("none"), CueInfo)
 		return
 	}
 	s.sayThenItem(s.t("instructions"), CueInfo)
 }
 
 func (s *Selector) countText() string {
-	switch len(s.imgs) {
+	switch s.real {
 	case 0:
 		return s.t("none")
 	case 1:
 		return s.t("found_one")
 	}
-	return s.t("found_many", "total", strconv.Itoa(len(s.imgs)))
+	return s.t("found_many", "total", strconv.Itoa(s.real))
 }
 
 func (s *Selector) say(text string, cue Cue) { s.out.Say(text, cue) }
@@ -266,7 +291,9 @@ func (s *Selector) handleRune(r rune) {
 		s.rate(-config.StepRate)
 		return
 	}
-	switch names.Fold(r) {
+	// h, l y r minúsculas son órdenes; con Mayúsculas (Shift+H...) saltan a
+	// las imágenes que empiezan con esa letra, como las demás letras.
+	switch r {
 	case 'r':
 		s.readCurrent()
 	case 'h', '?':

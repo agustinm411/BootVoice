@@ -12,6 +12,7 @@ import (
 	"github.com/agustinm411/bootvoice/internal/a11y"
 	"github.com/agustinm411/bootvoice/internal/audio"
 	"github.com/agustinm411/bootvoice/internal/config"
+	"github.com/agustinm411/bootvoice/internal/grubenv"
 	"github.com/agustinm411/bootvoice/internal/i18n"
 	"github.com/agustinm411/bootvoice/internal/images"
 	"github.com/agustinm411/bootvoice/internal/install"
@@ -67,7 +68,7 @@ func (a *actions) request(target string) error {
 }
 
 func (a *actions) Boot(path string) error {
-	if a.target {
+	if a.target && path != selector.LocalDisk {
 		prepareA11y(a.root, a.rules, path, a.mode, vars(a.cat, a.lang), a.log.Printf)
 	}
 	return a.request(path)
@@ -166,6 +167,18 @@ func cmdRun(args []string) error {
 	if c, err := i18n.Load(filepath.Join(*root, "bootvoice", "lang")); err == nil {
 		cat = c
 	}
+	// Si el pedido anterior sigue en grubenv, GRUB no pudo borrarlo (save_env
+	// falla en esta memoria) y por seguridad no arrancó la imagen.
+	staleNext := ""
+	if env, err := grubenv.Load(filepath.Join(*root, "bootvoice", "grubenv")); err == nil {
+		staleNext = env.Get("bv_next")
+	}
+	if staleNext != "" {
+		log.Printf("aviso: GRUB no pudo borrar el pedido anterior (%s); se borra desde Linux", staleNext)
+		if err := install.SetNext(*root, ""); err != nil {
+			log.Printf("no se pudo borrar el pedido: %v", err)
+		}
+	}
 	// Quita las entradas de voz del arranque anterior (one-shot).
 	if changed, err := a11y.Cleanup(*root); err != nil {
 		log.Printf("a11y: no se pudieron quitar las entradas anteriores: %v", err)
@@ -203,6 +216,9 @@ func cmdRun(args []string) error {
 			}
 			return st.Speech, st.Hint
 		})
+	}
+	if staleNext != "" {
+		sel.SetNotice("oneshot_failed")
 	}
 	for i, im := range sel.Images() {
 		log.Printf("%d. %s  [%s]", i+1, im.Name, im.Path)

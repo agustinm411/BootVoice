@@ -37,6 +37,9 @@ func main() {
 		cfg := fs.String("cfg", "ventoy_grub.cfg", "ventoy_grub.cfg de Bootvoice")
 		fs.Parse(os.Args[2:])
 		need(*target)
+		if w := install.CheckFS(*target); w != "" {
+			fmt.Fprintln(os.Stderr, w)
+		}
 		err = install.Install(*target, *iso, *cfg)
 	case "uninstall":
 		fs := flag.NewFlagSet("uninstall", flag.ExitOnError)

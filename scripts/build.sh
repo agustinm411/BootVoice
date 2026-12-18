@@ -2,7 +2,7 @@
 # Bootvoice — construye bootvoice.iso (BIOS + UEFI, x86_64). GPLv3.
 #
 # Requisitos (Ubuntu/Debian): go (>= 1.24), gcc, curl, zstd, cpio, kmod,
-#   grub-common, grub-pc-bin, grub-efi-amd64-bin, xorriso, mtools, binutils,
+#   grub-common, grub-pc-bin, grub-efi-amd64-bin, xorriso, mtools, dosfstools, binutils,
 #   faketime (para que la ISO sea idéntica byte a byte).
 # Uso: scripts/build.sh [directorio_de_salida]
 #
@@ -22,7 +22,7 @@ LIBDIR=usr/lib/x86_64-linux-gnu
 
 log() { printf '\n==> %s\n' "$*"; }
 need() { for c in "$@"; do command -v "$c" >/dev/null || { echo "falta: $c" >&2; exit 1; }; done; }
-need go gcc curl zstd cpio depmod grub-mkrescue xorriso objdump sha256sum
+need go gcc curl zstd cpio depmod grub-mkrescue xorriso objdump sha256sum mkfs.vfat mmd mcopy
 
 rm -rf "$WORK"; mkdir -p "$WORK" "$CACHE" "$OUT"
 DEBX=$WORK/debs      # paquetes extraídos
@@ -172,6 +172,48 @@ fi
 "${MKRESCUE[@]}" -o "$OUT/bootvoice.iso" "$ISO" -- \
     -volid BOOTVOICE -volume_date all_file_dates "=$SOURCE_DATE_EPOCH" \
     -volume_date uuid "$(date -u -d "@$SOURCE_DATE_EPOCH" +%Y%m%d%H%M%S00)" >/dev/null 2>&1
+
+# UEFI con Secure Boot: grub-mkrescue pone un GRUB sin firmar, que con Secure
+# Boot activo no carga módulos ("prohibited by secure boot policy"). Se
+# reemplaza por la cadena firmada de Ubuntu: shim (firmado por Microsoft) ->
+# GRUB para CD (firmado por Canonical, con los módulos dentro, lee
+# /boot/grub/grub.cfg) -> núcleo firmado por Canonical. Igual que la ISO de Ubuntu.
+log "Cadena UEFI firmada (shim + GRUB)"
+EFIB=$WORK/efiboot
+rm -rf "$EFIB"; mkdir -p "$EFIB"
+install -m 0644 "$DEBX/usr/lib/shim/shimx64.efi.signed.latest" "$EFIB/bootx64.efi"
+install -m 0644 "$DEBX/usr/lib/shim/mmx64.efi" "$EFIB/mmx64.efi"
+install -m 0644 "$DEBX/usr/lib/grub/x86_64-efi-signed/gcdx64.efi.signed" "$EFIB/grubx64.efi"
+touch -d "@$SOURCE_DATE_EPOCH" "$EFIB"/*
+# efi.img (El Torito UEFI) con los mismos archivos; reproducible: id fijo y hora fija.
+# Hora congelada (sin "@"): mtools anota la hora de creación de cada archivo.
+FT=(); command -v faketime >/dev/null && FT=(faketime -f "$(date -u -d "@$SOURCE_DATE_EPOCH" '+%Y-%m-%d %H:%M:%S')")
+rm -f "$WORK/efi.img"
+mkfs.vfat -C -i B00710CE -n BOOTVOICE --invariant "$WORK/efi.img" 6144 >/dev/null
+"${FT[@]}" env MTOOLS_SKIP_CHECK=1 mmd -i "$WORK/efi.img" ::/EFI ::/EFI/BOOT
+"${FT[@]}" env MTOOLS_SKIP_CHECK=1 mcopy -m -i "$WORK/efi.img" "$EFIB"/bootx64.efi "$EFIB"/grubx64.efi "$EFIB"/mmx64.efi ::/EFI/BOOT/
+touch -d "@$SOURCE_DATE_EPOCH" "$WORK/efi.img"
+# Se rehace la ISO con el árbol de grub-mkrescue (BIOS: eltorito.img y módulos)
+# y la parte UEFI nueva. Mismas opciones que grub-mkrescue, sin la parte de Mac.
+mv "$OUT/bootvoice.iso" "$WORK/mkrescue.iso"
+TREE=$WORK/isotree
+rm -rf "$TREE"
+xorriso -osirrox on -indev "$WORK/mkrescue.iso" -extract / "$TREE" >/dev/null 2>&1
+chmod -R u+w "$TREE"
+rm -rf "$TREE/boot.catalog" "$TREE/System" "$TREE/mach_kernel" "$TREE/efi.img"
+install -m 0644 "$EFIB/bootx64.efi" "$EFIB/grubx64.efi" "$EFIB/mmx64.efi" "$TREE/efi/boot/"
+install -m 0644 "$WORK/efi.img" "$TREE/efi.img"
+find "$TREE" -exec touch -h -d "@$SOURCE_DATE_EPOCH" {} +
+xorriso -as mkisofs -graft-points -r -volid BOOTVOICE \
+    --modification-date="$(date -u -d "@$SOURCE_DATE_EPOCH" +%Y%m%d%H%M%S00)" \
+    -b boot/grub/i386-pc/eltorito.img -no-emul-boot -boot-load-size 4 -boot-info-table \
+    --grub2-boot-info --grub2-mbr /usr/lib/grub/i386-pc/boot_hybrid.img \
+    --efi-boot efi.img -efi-boot-part --efi-boot-image --protective-msdos-label \
+    --sort-weight 0 / --sort-weight 1 /boot \
+    -o "$OUT/bootvoice.iso" "$TREE" -- \
+    -volume_date all_file_dates "=$SOURCE_DATE_EPOCH" >/dev/null 2>&1
+rm -rf "$WORK/mkrescue.iso" "$TREE"
+
 cp "$REPO/ventoy/ventoy_grub.cfg" "$OUT/ventoy_grub.cfg"
 cp "$ROOT/usr/bin/bootvoice" "$OUT/bootvoice"   # para el instalador (x86_64)
 (cd "$OUT" && sha256sum bootvoice.iso ventoy_grub.cfg bootvoice > SHA256SUMS)

@@ -39,7 +39,14 @@ func (a *fakeAct) SaveConfig(c config.Config) { a.saved = append(a.saved, c) }
 func rk(r rune) keys.Key      { return keys.Key{Code: keys.Rune, Rune: r} }
 func ck(c keys.Code) keys.Key { return keys.Key{Code: c} }
 
+// setup crea un selector sin la entrada del disco local (ver setupLocal).
 func setup(t *testing.T, paths ...string) (*Selector, *fakeOut, *fakeAct) {
+	c := config.Default()
+	c.LocalDisk = false
+	return setupCfg(t, c, paths...)
+}
+
+func setupCfg(t *testing.T, c config.Config, paths ...string) (*Selector, *fakeOut, *fakeAct) {
 	cat, err := i18n.Load("")
 	if err != nil {
 		t.Fatal(err)
@@ -49,7 +56,7 @@ func setup(t *testing.T, paths ...string) (*Selector, *fakeOut, *fakeAct) {
 		imgs = append(imgs, images.Image{Path: p})
 	}
 	out, act := &fakeOut{}, &fakeAct{}
-	s := New(cat, config.Default(), imgs, map[string]string{"/iso/win.iso": "Windows de casa"}, out, act)
+	s := New(cat, c, imgs, map[string]string{"/iso/win.iso": "Windows de casa"}, out, act)
 	return s, out, act
 }
 
@@ -86,7 +93,7 @@ func TestStartAndNavigate(t *testing.T) {
 	if out.last() != "Ninguna imagen empieza con Z." {
 		t.Fatal(out.last())
 	}
-	s.Handle(rk('R'))
+	s.Handle(rk('r'))
 	if out.last() != "1 de 3, Alpine 3.20, 64 bits" {
 		t.Fatal(out.last())
 	}
@@ -242,5 +249,80 @@ func TestTargetAccessibility(t *testing.T) {
 	}
 	if calls != 2 {
 		t.Errorf("se consultó %d veces (debía guardarse el resultado)", calls)
+	}
+}
+
+func TestLocalDiskEntry(t *testing.T) {
+	s, out, act := setupCfg(t, config.Default(), "/iso/alpine-3.20-x86_64.iso", "/iso/win.iso")
+	s.Start()
+	if !strings.Contains(out.said[0], "Se encontraron 2 imágenes") {
+		t.Fatal(out.said[0])
+	}
+	s.Handle(ck(keys.End))
+	if out.last() != "3 de 3, Disco interno del equipo" {
+		t.Fatal(out.last())
+	}
+	s.Handle(ck(keys.Enter))
+	if out.last() != "¿Arrancar Disco interno del equipo? Enter para sí, Escape para no." {
+		t.Fatal(out.last())
+	}
+	s.Handle(ck(keys.Enter))
+	if act.booted != LocalDisk || !s.Done() {
+		t.Fatal(act.booted)
+	}
+	if len(s.Images()) != 3 {
+		t.Fatal(len(s.Images()))
+	}
+}
+
+func TestLocalDiskOnlyEntry(t *testing.T) {
+	s, out, act := setupCfg(t, config.Default())
+	s.Start()
+	if !strings.Contains(out.said[0], "No se encontraron") || !strings.HasSuffix(out.said[0], "1 de 1, Disco interno del equipo") {
+		t.Fatal(out.said[0])
+	}
+	s.Idle()
+	if !strings.HasPrefix(out.last(), "No se encontraron") {
+		t.Fatal(out.last())
+	}
+	s.Handle(ck(keys.Enter))
+	s.Handle(ck(keys.Enter))
+	if act.booted != LocalDisk {
+		t.Fatal(act.booted)
+	}
+}
+
+func TestShiftLetters(t *testing.T) {
+	s, out, _ := setup(t, "/iso/arch.iso", "/iso/haiku.iso", "/iso/linuxmint.iso", "/iso/rocky.iso")
+	s.Start()
+	s.Handle(rk('H'))
+	if out.last() != "2 de 4, Haiku" {
+		t.Fatal(out.last())
+	}
+	s.Handle(rk('L'))
+	if out.last() != "3 de 4, Linux Mint" {
+		t.Fatal(out.last())
+	}
+	s.Handle(rk('R'))
+	if out.last() != "4 de 4, Rocky" {
+		t.Fatal(out.last())
+	}
+	// En minúscula siguen siendo órdenes.
+	s.Handle(rk('r'))
+	if out.last() != "4 de 4, Rocky" {
+		t.Fatal(out.last())
+	}
+	s.Handle(rk('h'))
+	if !strings.HasPrefix(out.last(), "Ayuda.") {
+		t.Fatal(out.last())
+	}
+}
+
+func TestNotice(t *testing.T) {
+	s, out, _ := setup(t, "/a.iso")
+	s.SetNotice("oneshot_failed")
+	s.Start()
+	if !strings.HasPrefix(out.said[0], "Atención: no se pudo arrancar") || !strings.HasSuffix(out.said[0], "1 de 1, A") {
+		t.Fatal(out.said[0])
 	}
 }
