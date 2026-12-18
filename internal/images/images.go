@@ -25,7 +25,7 @@ var exts = map[string]bool{".iso": true, ".img": true, ".vhd": true, ".vhdx": tr
 
 var skipDirs = map[string]bool{
 	"/ventoy": true, "/bootvoice": true, "/system volume information": true,
-	"/$recycle.bin": true, "/lost+found": true, "/efi": true,
+	"/$recycle.bin": true, "/lost+found": true,
 }
 
 // Scan recorre root y devuelve las imágenes ordenadas como en Ventoy

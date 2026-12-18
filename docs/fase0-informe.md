@@ -41,7 +41,9 @@ del repositorio `ventoy/Ventoy`.
 
 Flujo:
 
-1. Instalación: `ventoy.json` → `control: [{ "VTOY_DEFAULT_IMAGE": "F6>" }]`.
+1. Instalación: `ventoy.json` → `control: [{ "VTOY_DEFAULT_IMAGE": "F6>bootvoice" }]`.
+   (Actualizado en la fase 1: el texto tras `F6>` llega al script como `$default`;
+   así distingue el arranque automático de una pulsación manual de F6.)
    Se copian `/ventoy/ventoy_grub.cfg`, `/bootvoice/bootvoice.iso` y
    `/bootvoice/grubenv` (1024 bytes, formato estándar de GRUB).
 2. Cada arranque, GRUB ejecuta `ventoy_grub.cfg` (ver `ventoy/ventoy_grub.cfg`):
