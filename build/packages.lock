@@ -1,0 +1,15 @@
+# Paquetes de Ubuntu 24.04 usados por scripts/build.sh
+# Formato: ruta-en-el-pool sha256
+SNAPSHOT 20261218T000000Z
+pool/main/l/linux-signed/linux-image-6.8.0-155-generic_6.8.0-155.155_amd64.deb eab1d540837a2c00ef51d32292eeaebff4513356c8de77de90889c989b1723fd
+pool/main/l/linux/linux-modules-6.8.0-155-generic_6.8.0-155.155_amd64.deb 724188657b98fa17f6d7119d19bacdc51128865e01434a7578255f8a92d0fee8
+pool/main/l/linux/linux-modules-extra-6.8.0-155-generic_6.8.0-155.155_amd64.deb e16dad6c29516913092289d544d9a396ee1b2ff3e869d9e09c89dd17624c73a4
+pool/main/b/busybox/busybox-static_1.36.1-6ubuntu3.1_amd64.deb 944b2728f53ceb3916cec2c962873c9951e612408099601751db2a0a5d81e0ed
+pool/universe/e/espeak-ng/espeak-ng_1.51+dfsg-12build1_amd64.deb ffeac730f1f43b5cdbca708a8215d6b7310bf3bd40d7dcf0affd6a62f86aa6df
+pool/main/e/espeak-ng/espeak-ng-data_1.51+dfsg-12build1_amd64.deb 60057f68ba6f79e69aafd943e67e7d9a844de0531e77dc86b1971c43782e4d88
+pool/main/e/espeak-ng/libespeak-ng1_1.51+dfsg-12build1_amd64.deb aab65c41ccd62c3998d0fc45cdb9e7e3a2d91031d7ee51b913775718b3f0f60e
+pool/main/s/sonic/libsonic0_0.2.0-13build1_amd64.deb 2cdd82b71f417cd41725452e91649708e129b4f706eca7a11a7815acb0ed4ad1
+pool/main/a/alsa-utils/alsa-utils_1.2.9-1ubuntu5_amd64.deb 964331366e162595a595be0d4789e30fac939688006e0f0f569b53b0f6568716
+pool/main/a/alsa-lib/libasound2t64_1.2.11-1ubuntu0.6_amd64.deb 6a06c3182e0299803bc51b58ba0b00ebdc675913df537a1560b3b47c4054582f
+pool/main/a/alsa-lib/libasound2-data_1.2.11-1ubuntu0.6_all.deb 502ad7fc6fa9d27a91a158ba08257a31dfab9fc26132aeb768dbc42db9c068c8
+pool/main/g/glibc/libc6_2.39-0ubuntu8.13_amd64.deb e6fe66bfd5bbb40043020611458689937464965f928832128bb952deb6c4e37f

@@ -1,0 +1,54 @@
+#!/bin/sh
+# Bootvoice: init del initramfs (GPLv3)
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin
+mount -t proc proc /proc
+mount -t sysfs sys /sys
+mount -t devtmpfs dev /dev 2>/dev/null
+mkdir -p /dev/pts /run /tmp /mnt/ventoy
+mount -t tmpfs tmp /tmp
+dmesg -n 1
+
+# Pitido lo antes posible (altavoz interno).
+modprobe -q pcspkr
+beep_err() { printf '\033[10;200]\033[11;600]\a' > /dev/tty1; }
+
+# Carga de módulos según el hardware presente (varias pasadas: los
+# dispositivos USB aparecen después de cargar sus controladores).
+coldplug() {
+    find /sys/devices -name modalias -type f 2>/dev/null | while read -r f; do
+        cat "$f"
+    done | sort -u | xargs -r modprobe -q -a 2>/dev/null
+}
+for i in 1 2 3; do coldplug; sleep 1; done
+modprobe -q -a exfat ntfs3 nls_utf8 nls_iso8859-1 2>/dev/null
+( for i in 1 2 3 4 5 6 7 8 9 10; do sleep 2; coldplug; done ) &
+
+# Diagnóstico por puerto serie (inofensivo si no hay puerto serie).
+if [ -c /dev/ttyS0 ]; then
+    {
+        echo "BVDIAG cmdline: $(cat /proc/cmdline)"
+        echo "BVDIAG modulos: $(cut -d' ' -f1 /proc/modules | tr '\n' ' ')"
+        echo "BVDIAG bloques: $(ls /sys/class/block | tr '\n' ' ')"
+        echo "BVDIAG sonido: $(cat /proc/asound/cards 2>&1 | tr '\n' ' ')"
+        dmesg | tail -n 40 | sed 's/^/BVDIAG dmesg: /'
+    } > /dev/ttyS0 2>&1
+fi
+
+# El selector. Si falla varias veces, se pide el menú de Ventoy y se reinicia:
+# el usuario nunca queda atrapado.
+fails=0
+while :; do
+    setsid sh -c 'exec /usr/bin/bootvoice run </dev/tty1 >/dev/tty1 2>&1'
+    fails=$((fails + 1))
+    beep_err
+    echo "bootvoice terminó con error ($fails)" > /dev/console
+    if [ "$fails" -ge 3 ]; then
+        if mountpoint -q /mnt/ventoy; then
+            /usr/bin/bootvoice set-next -target /mnt/ventoy VENTOY_MENU
+            umount /mnt/ventoy
+        fi
+        sync
+        reboot -f
+    fi
+    sleep 2
+done

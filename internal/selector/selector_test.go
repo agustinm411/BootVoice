@@ -1,0 +1,207 @@
+package selector
+
+import (
+	"errors"
+	"strings"
+	"testing"
+
+	"github.com/agustinm411/bootvoice/internal/config"
+	"github.com/agustinm411/bootvoice/internal/i18n"
+	"github.com/agustinm411/bootvoice/internal/images"
+	"github.com/agustinm411/bootvoice/internal/keys"
+)
+
+type fakeOut struct {
+	said   []string
+	cues   []Cue
+	voice  string
+	rate   int
+	volume int
+}
+
+func (f *fakeOut) Say(t string, c Cue) { f.said = append(f.said, t); f.cues = append(f.cues, c) }
+func (f *fakeOut) SetVoice(v string)   { f.voice = v }
+func (f *fakeOut) SetRate(r int)       { f.rate = r }
+func (f *fakeOut) SetVolume(p int)     { f.volume = p }
+func (f *fakeOut) last() string        { return f.said[len(f.said)-1] }
+
+type fakeAct struct {
+	booted  string
+	ventoy  bool
+	saved   []config.Config
+	bootErr error
+}
+
+func (a *fakeAct) Boot(p string) error        { a.booted = p; return a.bootErr }
+func (a *fakeAct) VentoyMenu() error          { a.ventoy = true; return nil }
+func (a *fakeAct) SaveConfig(c config.Config) { a.saved = append(a.saved, c) }
+
+func rk(r rune) keys.Key      { return keys.Key{Code: keys.Rune, Rune: r} }
+func ck(c keys.Code) keys.Key { return keys.Key{Code: c} }
+
+func setup(t *testing.T, paths ...string) (*Selector, *fakeOut, *fakeAct) {
+	cat, err := i18n.Load("")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var imgs []images.Image
+	for _, p := range paths {
+		imgs = append(imgs, images.Image{Path: p})
+	}
+	out, act := &fakeOut{}, &fakeAct{}
+	s := New(cat, config.Default(), imgs, map[string]string{"/iso/win.iso": "Windows de casa"}, out, act)
+	return s, out, act
+}
+
+func TestStartAndNavigate(t *testing.T) {
+	s, out, _ := setup(t, "/iso/alpine-3.20-x86_64.iso", "/iso/ubuntu-24.04.1-desktop-amd64.iso", "/iso/win.iso")
+	s.Start()
+	if len(out.said) != 1 || !strings.Contains(out.said[0], "Se encontraron 3 imágenes") ||
+		!strings.HasSuffix(out.said[0], "Escape para el menú de Ventoy. 1 de 3, Alpine 3.20, 64 bits") {
+		t.Fatal(out.said)
+	}
+	if out.voice != "es-419" {
+		t.Fatal(out.voice)
+	}
+	s.Handle(ck(keys.Down))
+	if out.last() != "2 de 3, Ubuntu 24.04.1 escritorio, 64 bits" {
+		t.Fatal(out.last())
+	}
+	s.Handle(ck(keys.Down))
+	if out.last() != "3 de 3, Windows de casa" {
+		t.Fatal(out.last())
+	}
+	s.Handle(ck(keys.Down)) // fin
+	if out.last() != "Fin de la lista. 3 de 3, Windows de casa" {
+		t.Fatal(out.last())
+	}
+	if c := out.cues[len(out.cues)-1]; c.Kind != CueEdge {
+		t.Fatalf("%+v", c)
+	}
+	s.Handle(rk('a'))
+	if out.last() != "1 de 3, Alpine 3.20, 64 bits" {
+		t.Fatal(out.last())
+	}
+	s.Handle(rk('z'))
+	if out.last() != "Ninguna imagen empieza con Z." {
+		t.Fatal(out.last())
+	}
+	s.Handle(rk('R'))
+	if out.last() != "1 de 3, Alpine 3.20, 64 bits" {
+		t.Fatal(out.last())
+	}
+	if c := out.cues[len(out.cues)-1]; c.Kind != CueItem || c.Pos != 1 || c.Total != 3 {
+		t.Fatalf("%+v", c)
+	}
+}
+
+func TestConfirmBoot(t *testing.T) {
+	s, out, act := setup(t, "/a.iso", "/b.iso")
+	s.Start()
+	s.Handle(ck(keys.Down))
+	s.Handle(ck(keys.Enter))
+	if out.last() != "¿Arrancar B? Enter para sí, Escape para no." {
+		t.Fatal(out.last())
+	}
+	s.Handle(ck(keys.Esc))
+	if act.ventoy || act.booted != "" || s.Done() {
+		t.Fatal("Escape en confirmación no debe arrancar nada")
+	}
+	if out.last() != "Cancelado. 2 de 2, B" {
+		t.Fatal(out.last())
+	}
+	s.Handle(ck(keys.Enter))
+	s.Handle(ck(keys.Enter))
+	if act.booted != "/b.iso" || !s.Done() {
+		t.Fatalf("%q", act.booted)
+	}
+}
+
+func TestBootErrorStays(t *testing.T) {
+	s, out, act := setup(t, "/a.iso")
+	act.bootErr = errors.New("disco")
+	s.Start()
+	s.Handle(ck(keys.Enter))
+	s.Handle(ck(keys.Enter))
+	if s.Done() || !strings.HasPrefix(out.last(), "Error") {
+		t.Fatal(out.last())
+	}
+	s.Handle(ck(keys.Down)) // sigue funcionando
+}
+
+func TestEscVentoy(t *testing.T) {
+	s, _, act := setup(t, "/a.iso")
+	s.Start()
+	s.Handle(ck(keys.Esc))
+	if !act.ventoy || !s.Done() {
+		t.Fatal("no pidió el menú de Ventoy")
+	}
+}
+
+func TestLanguageRateVolume(t *testing.T) {
+	s, out, act := setup(t, "/iso/ubuntu-24.04-desktop-amd64.iso")
+	s.Start()
+	s.Handle(rk('l'))
+	if out.last() != "Language: English. 1 of 1, Ubuntu 24.04 desktop, 64 bit" {
+		t.Fatal(out.last())
+	}
+	if out.voice != "en-us" || act.saved[len(act.saved)-1].Language != "en" {
+		t.Fatal("voz/idioma no guardado")
+	}
+	s.Handle(rk('+'))
+	if out.rate != 180 || out.last() != "Rate 180." {
+		t.Fatal(out.last())
+	}
+	s.Handle(ck(keys.PgDn))
+	if out.volume != 70 || out.last() != "Volume 70 percent." || act.saved[len(act.saved)-1].Volume != 70 {
+		t.Fatal(out.last())
+	}
+	for i := 0; i < 20; i++ {
+		s.Handle(ck(keys.PgUp))
+	}
+	if out.volume != config.MaxVol {
+		t.Fatal(out.volume)
+	}
+}
+
+func TestEmptyList(t *testing.T) {
+	s, out, act := setup(t)
+	s.Start()
+	if !strings.Contains(out.said[0], "No se encontraron") {
+		t.Fatal(out.said[0])
+	}
+	s.Handle(ck(keys.Down))
+	s.Handle(ck(keys.Enter))
+	s.Handle(rk('a'))
+	if act.booted != "" {
+		t.Fatal("arrancó algo")
+	}
+	s.Idle()
+	if !strings.Contains(out.last(), "No se encontraron") {
+		t.Fatal(out.last())
+	}
+}
+
+func TestIdleRepeats(t *testing.T) {
+	s, out, _ := setup(t, "/a.iso")
+	s.Start()
+	s.Idle()
+	if !strings.HasPrefix(out.last(), "Use flechas arriba") || !strings.HasSuffix(out.last(), "1 de 1, A") {
+		t.Fatal(out.last())
+	}
+	s.Handle(ck(keys.Enter))
+	s.Idle()
+	if !strings.HasPrefix(out.last(), "¿Arrancar") {
+		t.Fatal(out.last())
+	}
+}
+
+func TestHelp(t *testing.T) {
+	s, out, _ := setup(t, "/a.iso")
+	s.Handle(ck(keys.F1))
+	h := out.last()
+	s.Handle(rk('h'))
+	if out.last() != h || !strings.HasPrefix(h, "Ayuda.") {
+		t.Fatal(h)
+	}
+}

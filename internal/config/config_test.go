@@ -1,0 +1,55 @@
+package config
+
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+func TestDefaultsWhenMissing(t *testing.T) {
+	c, err := Load(filepath.Join(t.TempDir(), "no.json"))
+	if err != nil || c.Language != "es" || c.Rate != 160 {
+		t.Fatalf("%v %+v", err, c)
+	}
+}
+
+func TestInvalidGivesDefaults(t *testing.T) {
+	p := filepath.Join(t.TempDir(), "bootvoice.json")
+	os.WriteFile(p, []byte("{mal"), 0o644)
+	c, err := Load(p)
+	if err == nil || c.Language != "es" {
+		t.Fatalf("%v %+v", err, c)
+	}
+}
+
+func TestClampAndAliases(t *testing.T) {
+	p := filepath.Join(t.TempDir(), "bootvoice.json")
+	os.WriteFile(p, []byte(`{"language":"en","rate":9999,"volume":-3,"aliases":{"/a.iso":"A"}}`), 0o644)
+	c, _ := Load(p)
+	if c.Language != "en" || c.Rate != MaxRate || c.Volume != MinVol || c.Aliases["/a.iso"] != "A" {
+		t.Fatalf("%+v", c)
+	}
+}
+
+func TestSavePreservesUnknown(t *testing.T) {
+	p := filepath.Join(t.TempDir(), "bootvoice.json")
+	os.WriteFile(p, []byte(`{"comentario":"mío","aliases":{"/a.iso":"A"},"rate":100}`), 0o644)
+	c, _ := Load(p)
+	c.Rate = 200
+	c.Language = "en"
+	if err := Save(p, c); err != nil {
+		t.Fatal(err)
+	}
+	b, _ := os.ReadFile(p)
+	s := string(b)
+	for _, want := range []string{`"comentario": "mío"`, `"/a.iso": "A"`, `"rate": 200`, `"language": "en"`} {
+		if !strings.Contains(s, want) {
+			t.Errorf("falta %s en %s", want, s)
+		}
+	}
+	c2, err := Load(p)
+	if err != nil || c2.Rate != 200 {
+		t.Fatalf("%v %+v", err, c2)
+	}
+}
