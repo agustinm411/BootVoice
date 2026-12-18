@@ -1,0 +1,27 @@
+# Módulos del kernel incluidos en la imagen (más sus dependencias).
+# Se aceptan comodines de shell sobre el nombre del archivo, sin extensión.
+# USB y almacenamiento (EHCI, OHCI y UHCI vienen integrados en el kernel)
+xhci-pci
+xhci-pci-renesas
+usb-storage
+uas
+# Teclado
+usbhid
+hid-generic
+hid-apple
+hid-logitech*
+# Sistemas de archivos de la partición de Ventoy
+exfat
+ntfs3
+nls_iso8859-1
+nls_utf8
+# Audio
+pcspkr
+snd-hda-intel
+snd-hda-codec-*
+snd-usb-audio
+snd-intel8x0
+snd-ens1370
+snd-ens1371
+snd-es1968
+snd-via82xx

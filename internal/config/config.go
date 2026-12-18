@@ -1,0 +1,121 @@
+// Package config lee y guarda bootvoice.json (raíz de la memoria USB).
+//
+// Ejemplo:
+//
+//	{
+//	    "language": "es",
+//	    "voice": "",
+//	    "rate": 160,
+//	    "volume": 80,
+//	    "idle_repeat_seconds": 30,
+//	    "aliases": { "/iso/win11.iso": "Windows 11 de la oficina" }
+//	}
+//
+// Al guardar se conservan las claves desconocidas y su orden.
+package config
+
+import (
+	"encoding/json"
+	"errors"
+	"os"
+	"strconv"
+
+	"github.com/agustinm411/bootvoice/internal/ventoyjson"
+)
+
+const (
+	MinRate, MaxRate, StepRate = 80, 400, 20
+	MinVol, MaxVol, StepVol    = 10, 100, 10
+)
+
+type Config struct {
+	Language   string            `json:"language"`
+	Voice      string            `json:"voice"`
+	Rate       int               `json:"rate"`
+	Volume     int               `json:"volume"`
+	IdleRepeat int               `json:"idle_repeat_seconds"`
+	Aliases    map[string]string `json:"aliases"`
+}
+
+func Default() Config {
+	return Config{Language: "es", Rate: 160, Volume: 80, IdleRepeat: 30, Aliases: map[string]string{}}
+}
+
+// Clamp corrige valores fuera de rango.
+func (c *Config) Clamp() {
+	c.Rate = clamp(c.Rate, MinRate, MaxRate)
+	c.Volume = clamp(c.Volume, MinVol, MaxVol)
+	if c.IdleRepeat < 0 {
+		c.IdleRepeat = 0
+	}
+	if c.Language == "" {
+		c.Language = "es"
+	}
+	if c.Aliases == nil {
+		c.Aliases = map[string]string{}
+	}
+}
+
+func clamp(v, lo, hi int) int {
+	if v < lo {
+		return lo
+	}
+	if v > hi {
+		return hi
+	}
+	return v
+}
+
+// Load lee la configuración. Si el archivo falta o es inválido, devuelve los
+// valores por defecto (y el error, para registrarlo), nunca falla el arranque.
+func Load(path string) (Config, error) {
+	c := Default()
+	b, err := os.ReadFile(path)
+	if errors.Is(err, os.ErrNotExist) {
+		return c, nil
+	}
+	if err != nil {
+		return c, err
+	}
+	if err := json.Unmarshal(ventoyjsonTrimBOM(b), &c); err != nil {
+		d := Default()
+		return d, err
+	}
+	c.Clamp()
+	return c, nil
+}
+
+func ventoyjsonTrimBOM(b []byte) []byte {
+	if len(b) >= 3 && b[0] == 0xef && b[1] == 0xbb && b[2] == 0xbf {
+		return b[3:]
+	}
+	return b
+}
+
+// Save guarda language, voice, rate, volume e idle_repeat_seconds, conservando
+// el resto del archivo. Si el archivo existente es inválido, lo reemplaza
+// (dejando copia .bak).
+func Save(path string, c Config) error {
+	root := &ventoyjson.Value{Obj: &ventoyjson.Object{}}
+	orig, err := os.ReadFile(path)
+	if err == nil {
+		if v, perr := ventoyjson.Parse(orig); perr == nil && v.Obj != nil {
+			root = v
+		} else {
+			_ = os.WriteFile(path+".bak", orig, 0o644)
+		}
+	}
+	root.Obj.Set("language", ventoyjson.String(c.Language))
+	root.Obj.Set("voice", ventoyjson.String(c.Voice))
+	root.Obj.Set("rate", num(c.Rate))
+	root.Obj.Set("volume", num(c.Volume))
+	root.Obj.Set("idle_repeat_seconds", num(c.IdleRepeat))
+	if root.Obj.Get("aliases") == nil {
+		root.Obj.Set("aliases", &ventoyjson.Value{Obj: &ventoyjson.Object{}})
+	}
+	return ventoyjson.WriteAtomic(path, root.Marshal())
+}
+
+func num(n int) *ventoyjson.Value {
+	return &ventoyjson.Value{Raw: json.RawMessage(strconv.Itoa(n))}
+}

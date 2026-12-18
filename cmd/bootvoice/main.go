@@ -1,0 +1,88 @@
+// Bootvoice: selector hablado de imágenes para Ventoy. GPLv3.
+//
+// Uso:
+//
+//	bootvoice run [-root DIR] [-no-reboot]   selector (dentro de bootvoice.iso)
+//	bootvoice install -target DIR -iso F -cfg F
+//	bootvoice uninstall -target DIR
+//	bootvoice set-next -target DIR RUTA      pedido one-shot manual
+//	bootvoice name ARCHIVO...                muestra cómo se leerá cada nombre
+package main
+
+import (
+	"flag"
+	"fmt"
+	"os"
+
+	"github.com/agustinm411/bootvoice/internal/i18n"
+	"github.com/agustinm411/bootvoice/internal/install"
+	"github.com/agustinm411/bootvoice/internal/names"
+)
+
+func main() {
+	if len(os.Args) < 2 {
+		usage()
+	}
+	var err error
+	switch os.Args[1] {
+	case "run":
+		err = cmdRun(os.Args[2:])
+	case "install":
+		fs := flag.NewFlagSet("install", flag.ExitOnError)
+		target := fs.String("target", "", "punto de montaje de la partición de datos de Ventoy")
+		iso := fs.String("iso", "bootvoice.iso", "imagen de Bootvoice")
+		cfg := fs.String("cfg", "ventoy_grub.cfg", "ventoy_grub.cfg de Bootvoice")
+		fs.Parse(os.Args[2:])
+		need(*target)
+		err = install.Install(*target, *iso, *cfg)
+	case "uninstall":
+		fs := flag.NewFlagSet("uninstall", flag.ExitOnError)
+		target := fs.String("target", "", "punto de montaje de la partición de datos de Ventoy")
+		fs.Parse(os.Args[2:])
+		need(*target)
+		err = install.Uninstall(*target)
+	case "set-next":
+		fs := flag.NewFlagSet("set-next", flag.ExitOnError)
+		target := fs.String("target", "", "punto de montaje de la partición de datos de Ventoy")
+		fs.Parse(os.Args[2:])
+		need(*target)
+		if fs.NArg() != 1 {
+			usage()
+		}
+		err = install.SetNext(*target, fs.Arg(0))
+	case "name":
+		fs := flag.NewFlagSet("name", flag.ExitOnError)
+		lang := fs.String("lang", "es", "idioma")
+		fs.Parse(os.Args[2:])
+		cat, e := i18n.Load("")
+		if e != nil {
+			err = e
+			break
+		}
+		for _, a := range fs.Args() {
+			fmt.Println(names.Spoken(a, cat.Get(*lang)))
+		}
+	default:
+		usage()
+	}
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "bootvoice:", err)
+		os.Exit(1)
+	}
+}
+
+func need(s string) {
+	if s == "" {
+		usage()
+	}
+}
+
+func usage() {
+	fmt.Fprintln(os.Stderr, `uso:
+  bootvoice run [-root DIR] [-no-reboot]
+  bootvoice install -target DIR -iso bootvoice.iso -cfg ventoy_grub.cfg
+  bootvoice uninstall -target DIR
+  bootvoice set-next -target DIR /ruta/imagen.iso
+  bootvoice name [-lang es] ARCHIVO...`)
+	os.Exit(2)
+}

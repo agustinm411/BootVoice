@@ -1,0 +1,63 @@
+{
+    "code": "es",
+    "name": "Español",
+    "voice": "es-419",
+    "messages": {
+        "welcome": "Bootvoice, selector hablado de imágenes.",
+        "instructions": "Use flechas arriba y abajo para elegir. Enter para arrancar. H para ayuda. Escape para el menú de Ventoy.",
+        "help": "Ayuda. Flechas arriba y abajo: moverse por la lista. Enter: arrancar la imagen elegida. Una letra: saltar a la primera imagen con esa letra. R: repetir. H o F1: esta ayuda. Más y menos: velocidad de la voz. Re Pág y Av Pág: volumen. L: cambiar idioma. Escape: menú normal de Ventoy.",
+        "found_one": "Se encontró una imagen.",
+        "found_many": "Se encontraron {total} imágenes.",
+        "none": "No se encontraron imágenes en la memoria. Pulse Escape para abrir el menú de Ventoy.",
+        "position": "{n} de {total}, {name}",
+        "confirm": "¿Arrancar {name}? Enter para sí, Escape para no.",
+        "cancelled": "Cancelado.",
+        "booting": "Arrancando {name}. Reiniciando.",
+        "to_ventoy": "Abriendo el menú de Ventoy. Reiniciando.",
+        "rate": "Velocidad {value}.",
+        "volume": "Volumen {value} por ciento.",
+        "language": "Idioma: español.",
+        "no_letter": "Ninguna imagen empieza con {letter}.",
+        "top": "Principio de la lista.",
+        "bottom": "Fin de la lista.",
+        "save_error": "Error: no se pudo guardar la elección en la memoria. No se reiniciará.",
+        "searching": "Buscando la memoria Ventoy.",
+        "usb_not_found": "No se encontró la memoria Ventoy. Sigo buscando. Puede apagar el equipo con el botón de encendido."
+    },
+    "words": {
+        "desktop": "escritorio",
+        "server": "servidor",
+        "live": "en vivo",
+        "netinst": "instalación por red",
+        "netinstall": "instalación por red",
+        "install": "instalación",
+        "installer": "instalador",
+        "minimal": "mínimo",
+        "dvd": "DVD",
+        "cd": "CD",
+        "spanish": "español",
+        "english": "inglés",
+        "beta": "beta",
+        "rc": "candidata"
+    },
+    "arch": {
+        "amd64": "64 bits",
+        "x64": "64 bits",
+        "x86_64": "64 bits",
+        "i386": "32 bits",
+        "i686": "32 bits",
+        "x86": "32 bits",
+        "ia32": "32 bits",
+        "arm64": "ARM de 64 bits",
+        "aarch64": "ARM de 64 bits"
+    },
+    "files": {
+        "iso": "",
+        "img": "imagen de disco",
+        "vhd": "disco virtual",
+        "vhdx": "disco virtual",
+        "wim": "imagen de Windows",
+        "efi": "programa EFI",
+        "vtoy": "disco virtual"
+    }
+}
