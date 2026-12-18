@@ -174,7 +174,7 @@ Más detalles: [docs/fase0-informe.md](docs/fase0-informe.md).
 En Ubuntu 24.04 (o Debian reciente):
 
 ```bash
-sudo apt install golang gcc curl zstd cpio kmod grub-common grub-pc-bin grub-efi-amd64-bin xorriso mtools binutils
+sudo apt install golang gcc curl zstd cpio kmod grub-common grub-pc-bin grub-efi-amd64-bin xorriso mtools binutils faketime
 ```
 
 ```bash

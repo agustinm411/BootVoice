@@ -2,7 +2,8 @@
 # Bootvoice — construye bootvoice.iso (BIOS + UEFI, x86_64). GPLv3.
 #
 # Requisitos (Ubuntu/Debian): go (>= 1.24), gcc, curl, zstd, cpio, kmod,
-#   grub-common, grub-pc-bin, grub-efi-amd64-bin, xorriso, mtools, binutils.
+#   grub-common, grub-pc-bin, grub-efi-amd64-bin, xorriso, mtools, binutils,
+#   faketime (para que la ISO sea idéntica byte a byte).
 # Uso: scripts/build.sh [directorio_de_salida]
 #
 # Reproducibilidad: los paquetes de Ubuntu se descargan de snapshot.ubuntu.com
@@ -144,7 +145,16 @@ cp "$REPO/LICENSE" "$ISO/LICENSE.txt"
 # ---------------------------------------------------------------- ISO
 log "Generando bootvoice.iso"
 find "$ISO" -exec touch -h -d "@$SOURCE_DATE_EPOCH" {} +
-grub-mkrescue -o "$OUT/bootvoice.iso" "$ISO" -- \
+# grub-mkrescue incrusta un UUID tomado de la hora actual: se fija con faketime.
+# mtools deja memoria sin inicializar en el relleno de efi.img: sin ASLR
+# (setarch -R) esos bytes son siempre iguales.
+MKRESCUE=(grub-mkrescue)
+if command -v faketime >/dev/null; then
+    MKRESCUE=(setarch "$(uname -m)" -R faketime -f "@$(date -u -d "@$SOURCE_DATE_EPOCH" '+%Y-%m-%d %H:%M:%S')" grub-mkrescue)
+else
+    echo "aviso: sin faketime la ISO no será idéntica byte a byte entre compilaciones" >&2
+fi
+"${MKRESCUE[@]}" -o "$OUT/bootvoice.iso" "$ISO" -- \
     -volid BOOTVOICE -volume_date all_file_dates "=$SOURCE_DATE_EPOCH" \
     -volume_date uuid "$(date -u -d "@$SOURCE_DATE_EPOCH" +%Y%m%d%H%M%S00)" >/dev/null 2>&1
 cp "$REPO/ventoy/ventoy_grub.cfg" "$OUT/ventoy_grub.cfg"
