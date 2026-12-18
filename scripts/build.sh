@@ -33,14 +33,20 @@ ISO=$WORK/iso        # árbol de la ISO
 log "Descargando y verificando paquetes"
 SNAPSHOT=$(awk '$1=="SNAPSHOT"{print $2}' "$LOCK")
 mkdir -p "$DEBX"
-grep -Ev '^(#|SNAPSHOT|$)' "$LOCK" | while read -r path sum; do
+grep -Ev '^(#|SNAPSHOT|$)' "$LOCK" | while read -r path sum pats; do
     f=$CACHE/$(basename "$path")
     if [ ! -f "$f" ] || ! echo "$sum  $f" | sha256sum -c --quiet - 2>/dev/null; then
         curl -sSfL --retry 4 -o "$f.part" "https://snapshot.ubuntu.com/ubuntu/$SNAPSHOT/$path"
         mv "$f.part" "$f"
     fi
     echo "$sum  $f" | sha256sum -c --quiet - || { echo "SHA-256 incorrecto: $f" >&2; exit 1; }
-    dpkg-deb -x "$f" "$DEBX" 2>/dev/null || (cd "$DEBX" && ar p "$f" data.tar.zst | zstd -dc | tar -x 2>/dev/null)
+    if [ -n "$pats" ]; then
+        # Solo una parte del paquete (por ejemplo, el firmware de audio de linux-firmware).
+        # shellcheck disable=SC2086
+        dpkg-deb --fsys-tarfile "$f" | tar -x -C "$DEBX" --wildcards $pats
+    else
+        dpkg-deb -x "$f" "$DEBX" 2>/dev/null || (cd "$DEBX" && ar p "$f" data.tar.zst | zstd -dc | tar -x 2>/dev/null)
+    fi
 done
 KVER=$(ls "$DEBX/lib/modules" | head -1)
 echo "kernel $KVER"
@@ -67,7 +73,7 @@ log "Compilando el selector"
     -ldflags="-s -w -buildid=" -o "$ROOT/usr/bin/bootvoice" ./cmd/bootvoice)
 
 # espeak-ng, aplay, amixer + bibliotecas
-install -m 0755 "$DEBX/usr/bin/espeak-ng" "$DEBX/usr/bin/aplay" "$DEBX/usr/bin/amixer" "$ROOT/usr/bin/"
+install -m 0755 "$DEBX/usr/bin/espeak-ng" "$DEBX/usr/bin/aplay" "$DEBX/usr/bin/amixer" "$DEBX/usr/bin/alsaucm" "$ROOT/usr/bin/"
 gcc -shared -fPIC -O2 -Wl,-soname,libpcaudio.so.0 -o "$ROOT/$LIBDIR/libpcaudio.so.0" "$REPO/build/pcaudio-stub.c"
 strip --strip-unneeded "$ROOT/$LIBDIR/libpcaudio.so.0"
 
@@ -90,7 +96,7 @@ copylib() {
     done
     echo "biblioteca no encontrada: $so" >&2; exit 1
 }
-for b in espeak-ng aplay amixer; do
+for b in espeak-ng aplay amixer alsaucm; do
     for dep in $(objdump -p "$ROOT/usr/bin/$b" | awk '/NEEDED/{print $2}'); do copylib "$dep"; done
 done
 copylib ld-linux-x86-64.so.2
@@ -100,8 +106,12 @@ ln -sf "/$LIBDIR/ld-linux-x86-64.so.2" "$ROOT/lib64/ld-linux-x86-64.so.2"
 cp -a "$DEBX/$LIBDIR/espeak-ng-data" "$ROOT/$LIBDIR/"
 mkdir -p "$ROOT/usr/share"
 cp -a "$DEBX/usr/share/alsa" "$ROOT/usr/share/"
-# ALSA solo necesita alsa.conf y las definiciones de tarjetas/PCM.
-rm -rf "$ROOT/usr/share/alsa/ucm2" "$ROOT/usr/share/alsa/topology" 2>/dev/null || true
+# Los perfiles UCM (alsa-ucm-conf) hacen falta para el sonido SOF/SoundWire.
+rm -rf "$ROOT/usr/share/alsa/topology" 2>/dev/null || true
+# Firmware de audio: SOF (firmware-sof-signed) y amplificadores e Intel SST/AVS
+# (parte de linux-firmware). Ya viene comprimido con zstd.
+mkdir -p "$ROOT/usr/lib/firmware"
+cp -a "$DEBX/lib/firmware/." "$ROOT/usr/lib/firmware/"
 
 # ---------------------------------------------------------------- módulos
 log "Seleccionando módulos del kernel"
@@ -126,7 +136,12 @@ addmod() { # addmod ruta/al/modulo.ko.zst
 grep -Ev '^(#|$)' "$REPO/build/modules.list" | while read -r pat; do echo "$pat"; done > "$WORK/mods.txt"
 while read -r pat; do
     found=0
-    while IFS= read -r f; do addmod "$f"; found=1; done < <(find "$MSRC/kernel" \( -name "$pat.ko.zst" -o -name "${pat//-/_}.ko.zst" \) | sort)
+    if [[ $pat == dir:* ]]; then
+        list=$(find "$MSRC/kernel/${pat#dir:}" -name '*.ko.zst' 2>/dev/null | sort)
+    else
+        list=$(find "$MSRC/kernel" \( -name "$pat.ko.zst" -o -name "${pat//-/_}.ko.zst" \) | sort)
+    fi
+    while IFS= read -r f; do [ -n "$f" ] && { addmod "$f"; found=1; }; done <<< "$list"
     [ $found = 1 ] || echo "  (no es módulo o no existe: $pat)"
 done < "$WORK/mods.txt"
 depmod -b "$ROOT" "$KVER"

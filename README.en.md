@@ -23,8 +23,9 @@ Default language: Spanish. English is included, and more can be added.
 
 - A USB drive with Ventoy already installed (tested with Ventoy 1.1.19).
 - An x86_64 (64-bit) computer, booting in UEFI or legacy BIOS mode.
-- To hear speech: a supported sound card (Intel HDA, USB, AC97 and others).
-  Without sound, Bootvoice uses beeps from the internal PC speaker.
+- To hear speech: a supported sound card (Intel HDA, USB, AC97, Intel SOF in
+  recent laptops and others). Without sound, Bootvoice uses beeps from the
+  internal PC speaker.
 
 ## Installation
 
@@ -86,6 +87,11 @@ those letters. Use the arrows to reach them.
 ### Without sound
 
 Bootvoice is never silent: without a sound card it uses the internal PC speaker.
+
+Many laptops have no such speaker. If a computer stays silent, Bootvoice
+leaves a report on the drive, `bootvoice/diag.log`. The guide
+[docs/prueba-hardware.md](docs/prueba-hardware.md) (Spanish) explains how to
+test a computer and send that report.
 
 - Moving through the list: one tone; lower near the top, higher near the end.
 - Top or end of the list: two low tones.
@@ -218,6 +224,9 @@ Each file has:
 - `bootvoice.iso` is a minimal Linux (Ubuntu 24.04 kernel and an initramfs with
   busybox, ALSA and espeak-ng). The selector is written in Go.
 - When you choose an image, the selector writes `bv_next` and restarts.
+- On laptops with ASoC sound (Intel SOF, SoundWire) it applies the card's UCM
+  profile with `alsaucm` (speakers if present, else headphones) and plays on
+  the output the profile names.
 - For speech in the chosen system, the selector reads the ISO (ISO9660,
   without mounting it), writes modified copies of its menus to
   `/bootvoice/a11y/` and adds `conf_replace` / `injection` entries to
@@ -238,7 +247,7 @@ sudo apt install golang gcc curl zstd cpio kmod grub-common grub-pc-bin grub-efi
 scripts/build.sh
 ```
 
-Output goes to `out/`: `bootvoice.iso` (about 37 MB), `ventoy_grub.cfg`,
+Output goes to `out/`: `bootvoice.iso` (about 57 MB), `ventoy_grub.cfg`,
 `bootvoice` (installer program) and `SHA256SUMS`.
 
 Ubuntu packages are downloaded from snapshot.ubuntu.com at a fixed date and
@@ -256,8 +265,10 @@ checked with SHA-256 (`build/packages.lock`).
 ## Known limitations
 
 - x86_64 only.
-- Many recent laptops use Intel SOF sound, which needs firmware not yet
-  included. Those computers will get beeps.
+- Intel SOF sound (laptops since 2019): drivers, firmware and UCM profiles are
+  included, but QEMU cannot emulate it and it has not been tested on real
+  computers yet. AMD laptops with an audio DSP will probably stay silent:
+  Ubuntu 24.04 does not ship that firmware.
 - Secure Boot: depends on the Ventoy setup; not tested.
 - Tested with the data partition in exFAT (Ventoy's default).
   NTFS, FAT32 and ext4 are not tested yet.

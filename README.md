@@ -23,8 +23,9 @@ Idioma por defecto: español. También incluye inglés, y se pueden añadir más
 
 - Una memoria USB con Ventoy ya instalado (probado con Ventoy 1.1.19).
 - Equipo x86_64 (64 bits), con arranque UEFI o BIOS tradicional.
-- Para oír la voz: tarjeta de sonido compatible (Intel HDA, USB, AC97 y otras).
-  Si no hay sonido, Bootvoice usa pitidos del altavoz interno.
+- Para oír la voz: tarjeta de sonido compatible (Intel HDA, USB, AC97, Intel
+  SOF de portátiles recientes y otras). Si no hay sonido, Bootvoice usa
+  pitidos del altavoz interno.
 
 ## Instalación
 
@@ -88,6 +89,11 @@ imágenes que empiezan con esas letras. Use las flechas para llegar a ellas.
 
 Bootvoice nunca queda en silencio: si no encuentra tarjeta de sonido, usa
 pitidos del altavoz interno del PC.
+
+Muchos portátiles no tienen ese altavoz. Si un equipo queda en silencio,
+Bootvoice deja un informe en la memoria, `bootvoice/diag.log`. La guía
+[docs/prueba-hardware.md](docs/prueba-hardware.md) explica cómo probar un
+equipo y enviar ese informe.
 
 - Al moverse por la lista: un tono; más grave cerca del principio y más agudo
   cerca del final.
@@ -223,6 +229,9 @@ Cada archivo tiene:
 - `bootvoice.iso` es un Linux mínimo (kernel de Ubuntu 24.04 e initramfs con
   busybox, ALSA y espeak-ng). El selector está escrito en Go.
 - Al elegir, el selector escribe `bv_next` y reinicia.
+- En portátiles con sonido ASoC (Intel SOF, SoundWire) aplica el perfil UCM
+  de la tarjeta con `alsaucm` (altavoces si los hay, si no auriculares) y usa
+  la salida que indica el perfil.
 - Para el arranque con voz, el selector lee la ISO (ISO9660, sin montarla),
   genera copias modificadas de sus menús en `/bootvoice/a11y/` y añade
   entradas `conf_replace` / `injection` a `ventoy.json` solo para esa imagen.
@@ -242,7 +251,7 @@ sudo apt install golang gcc curl zstd cpio kmod grub-common grub-pc-bin grub-efi
 scripts/build.sh
 ```
 
-El resultado queda en `out/`: `bootvoice.iso` (unos 37 MB), `ventoy_grub.cfg`,
+El resultado queda en `out/`: `bootvoice.iso` (unos 57 MB), `ventoy_grub.cfg`,
 `bootvoice` (programa para instalar) y `SHA256SUMS`.
 
 Los paquetes de Ubuntu se descargan de snapshot.ubuntu.com con fecha fija y se
@@ -260,8 +269,10 @@ verifican con SHA-256 (`build/packages.lock`).
 ## Limitaciones conocidas
 
 - Solo x86_64.
-- Muchos portátiles recientes usan sonido Intel SOF, que necesita firmware que
-  todavía no se incluye. En esos equipos se usarán pitidos.
+- Sonido Intel SOF (portátiles desde 2019): se incluyen los controladores, el
+  firmware y los perfiles UCM, pero QEMU no puede emularlo y todavía no se
+  probó en equipos reales. Los portátiles AMD con DSP de audio probablemente
+  queden sin voz: Ubuntu 24.04 no trae ese firmware.
 - Arranque seguro (Secure Boot): depende de la configuración de Ventoy; no probado.
 - Probado con la partición de datos en exFAT (la opción por defecto de Ventoy).
   NTFS, FAT32 y ext4 no se probaron todavía.

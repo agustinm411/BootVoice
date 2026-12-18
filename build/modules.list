@@ -1,12 +1,14 @@
 # Módulos del kernel incluidos en la imagen (más sus dependencias).
-# Se aceptan comodines de shell sobre el nombre del archivo, sin extensión.
+# Se aceptan comodines de shell sobre el nombre del archivo, sin extensión,
+# y "dir:RUTA" para todos los módulos de un directorio (relativo a kernel/).
 # USB y almacenamiento (EHCI, OHCI y UHCI vienen integrados en el kernel)
 xhci-pci
 xhci-pci-renesas
 usb-storage
 uas
-# Teclado
+# Teclado (USB e I2C, en portátiles recientes)
 usbhid
+i2c-hid-acpi
 hid-generic
 hid-apple
 hid-logitech*
@@ -25,3 +27,24 @@ snd-ens1370
 snd-ens1371
 snd-es1968
 snd-via82xx
+# Sonido en portátiles recientes: Intel SOF, SoundWire, AVS/SST, AMD ACP,
+# códecs ASoC y amplificadores (Cirrus CS35L41/56, TI TAS2781) con sus buses.
+dir:sound/soc
+dir:sound/hda
+dir:drivers/soundwire
+snd-hda-scodec-*
+serial-multi-instantiate
+intel-lpss-pci
+intel-lpss-acpi
+spi-pxa2xx-platform
+spi-pxa2xx-pci
+i2c-designware-pci
+pinctrl-cannonlake
+pinctrl-icelake
+pinctrl-tigerlake
+pinctrl-alderlake
+pinctrl-meteorlake
+pinctrl-meteorpoint
+pinctrl-jasperlake
+pinctrl-elkhartlake
+pinctrl-geminilake

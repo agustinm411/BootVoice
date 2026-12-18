@@ -93,16 +93,28 @@ func cmdRun(args []string) error {
 	// Los controladores de sonido pueden tardar unos segundos en aparecer.
 	eng := speech.New("", nil, beeper)
 	eng.Log = log.Printf
+	diag := &diagLog{}
 	initAudio := func() bool {
 		dev, err := audio.Init(config.Default().Volume)
 		if err != nil {
 			return false
 		}
+		for _, l := range dev.Log {
+			log.Printf("%s", l)
+		}
 		eng.SetDevice(dev.ALSA(), dev.SetVolume)
-		log.Printf("audio: %s (%s)", dev.ALSA(), dev.Name)
-		if err := eng.Tone(880, 200*time.Millisecond); err != nil {
+		err = eng.Tone(880, 200*time.Millisecond)
+		if err != nil && dev.UCM() {
+			log.Printf("tono inicial falló con %s: %v", dev.ALSA(), err)
+			dev.DropUCM()
+			eng.SetDevice(dev.ALSA(), dev.SetVolume)
+			err = eng.Tone(880, 200*time.Millisecond)
+		}
+		if err != nil {
 			log.Printf("tono inicial falló: %v", err)
 		}
+		log.Printf("audio: %s (%s)", dev.ALSA(), dev.Name)
+		diag.SetAudio(dev, err)
 		return true
 	}
 	ok := false
@@ -144,6 +156,7 @@ func cmdRun(args []string) error {
 		mounted = *root
 		log.Printf("memoria montada en %s", *root)
 	}
+	diag.SetRoot(*root)
 
 	// 3. Configuración, idiomas e imágenes.
 	cfg, err := config.Load(filepath.Join(*root, "bootvoice.json"))
