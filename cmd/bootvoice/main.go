@@ -5,7 +5,9 @@
 //	bootvoice run [-root DIR] [-no-reboot]   selector (dentro de bootvoice.iso)
 //	bootvoice install -target DIR -iso F -cfg F
 //	bootvoice uninstall -target DIR
-//	bootvoice set-next -target DIR RUTA      pedido one-shot manual
+//	bootvoice set-next -target DIR [-a11y -mode M -lang L] RUTA
+//	                                         pedido one-shot manual
+//	bootvoice a11y -target DIR [-mode M] RUTA...   regla de voz de cada imagen
 //	bootvoice name ARCHIVO...                muestra cómo se leerá cada nombre
 package main
 
@@ -14,6 +16,7 @@ import (
 	"fmt"
 	"os"
 
+	"github.com/agustinm411/bootvoice/internal/a11y"
 	"github.com/agustinm411/bootvoice/internal/i18n"
 	"github.com/agustinm411/bootvoice/internal/install"
 	"github.com/agustinm411/bootvoice/internal/names"
@@ -44,12 +47,32 @@ func main() {
 	case "set-next":
 		fs := flag.NewFlagSet("set-next", flag.ExitOnError)
 		target := fs.String("target", "", "punto de montaje de la partición de datos de Ventoy")
+		withA11y := fs.Bool("a11y", false, "preparar también el arranque con voz")
+		mode := modeFlag(fs)
+		lang := fs.String("lang", "es", "idioma (para el locale de la ISO destino)")
 		fs.Parse(os.Args[2:])
 		need(*target)
 		if fs.NArg() != 1 {
 			usage()
 		}
+		if err = checkMode(*mode); err != nil {
+			break
+		}
+		a11y.Cleanup(*target)
+		if *withA11y {
+			cat, e := i18n.Load("")
+			if e != nil {
+				err = e
+				break
+			}
+			rules, _ := a11y.LoadRules(rulesDir(*target))
+			prepareA11y(*target, rules, fs.Arg(0), *mode, vars(cat, *lang), func(f string, a ...any) {
+				fmt.Printf(f+"\n", a...)
+			})
+		}
 		err = install.SetNext(*target, fs.Arg(0))
+	case "a11y":
+		err = cmdA11y(os.Args[2:])
 	case "name":
 		fs := flag.NewFlagSet("name", flag.ExitOnError)
 		lang := fs.String("lang", "es", "idioma")
@@ -82,7 +105,8 @@ func usage() {
   bootvoice run [-root DIR] [-no-reboot]
   bootvoice install -target DIR -iso bootvoice.iso -cfg ventoy_grub.cfg
   bootvoice uninstall -target DIR
-  bootvoice set-next -target DIR /ruta/imagen.iso
+  bootvoice set-next -target DIR [-a11y] [-mode uefi|legacy] [-lang es] /ruta/imagen.iso
+  bootvoice a11y -target DIR [-mode uefi|legacy] /ruta/imagen.iso...
   bootvoice name [-lang es] ARCHIVO...`)
 	os.Exit(2)
 }

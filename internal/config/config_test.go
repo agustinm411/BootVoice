@@ -53,3 +53,23 @@ func TestSavePreservesUnknown(t *testing.T) {
 		t.Fatalf("%v %+v", err, c2)
 	}
 }
+
+func TestTargetAccessibility(t *testing.T) {
+	p := filepath.Join(t.TempDir(), "bootvoice.json")
+	if c, _ := Load(p); !c.TargetAccessibility {
+		t.Error("debe estar activado por defecto")
+	}
+	os.WriteFile(p, []byte(`{"rate":100}`), 0o644)
+	if c, _ := Load(p); !c.TargetAccessibility {
+		t.Error("si falta la clave, debe quedar activado")
+	}
+	os.WriteFile(p, []byte(`{"target_accessibility":false}`), 0o644)
+	c, _ := Load(p)
+	if c.TargetAccessibility {
+		t.Fatal("no se leyó false")
+	}
+	Save(p, c)
+	if c, _ := Load(p); c.TargetAccessibility {
+		t.Error("no se guardó false")
+	}
+}

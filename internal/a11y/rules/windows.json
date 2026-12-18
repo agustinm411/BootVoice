@@ -1,0 +1,8 @@
+{
+    "id": "windows",
+    "name": "Windows",
+    "match": {
+        "exists": ["/sources/boot.wim", "/bootmgr"]
+    },
+    "hint": "hint_narrator"
+}
