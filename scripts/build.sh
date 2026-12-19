@@ -116,6 +116,12 @@ ln -sf "/$LIBDIR/ld-linux-x86-64.so.2" "$ROOT/lib64/ld-linux-x86-64.so.2"
 
 # Datos de voz y de ALSA
 cp -a "$DEBX/$LIBDIR/espeak-ng-data" "$ROOT/$LIBDIR/"
+# Cada idioma incluido debe tener su voz en los datos de espeak-ng.
+for j in "$REPO"/internal/i18n/lang/*.json; do
+    v=$(sed -n 's/^ *"voice": *"\([^"]*\)".*/\1/p' "$j" | head -1)
+    grep -rqx "language $v\( .*\)\?" "$ROOT/$LIBDIR/espeak-ng-data/lang" \
+        || { echo "Error: la voz '$v' de $(basename "$j") no está en espeak-ng-data" >&2; exit 1; }
+done
 mkdir -p "$ROOT/usr/share"
 cp -a "$DEBX/usr/share/alsa" "$ROOT/usr/share/"
 # Los perfiles UCM (alsa-ucm-conf) hacen falta para el sonido SOF/SoundWire.

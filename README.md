@@ -17,7 +17,8 @@ Bootvoice añade un selector que habla. Al arrancar desde la memoria:
 3. Al confirmar con Enter, el equipo reinicia y arranca esa imagen una sola vez.
 4. En el arranque siguiente vuelve a aparecer Bootvoice.
 
-Idioma por defecto: español. También incluye inglés, y se pueden añadir más.
+Idioma por defecto: español. También incluye inglés, portugués de Brasil y
+francés, y se pueden añadir más.
 
 ## Estado
 
@@ -144,7 +145,8 @@ escritorio, 64 bits".
 - H o F1: ayuda hablada.
 - Más y menos: velocidad de la voz.
 - Re Pág y Av Pág: volumen.
-- L: cambiar de idioma (se anuncia en el idioma nuevo).
+- L: cambiar de idioma (se anuncia en el idioma nuevo). Orden: inglés,
+  español, francés, portugués.
 - Escape: abrir el menú normal de Ventoy.
 
 Si no se pulsa ninguna tecla durante 30 segundos, se repiten las instrucciones.
@@ -266,7 +268,7 @@ Los cambios hechos con el teclado (idioma, velocidad, volumen) se guardan ahí.
 }
 ```
 
-- `language`: idioma de la interfaz (`es`, `en`).
+- `language`: idioma de la interfaz (`es`, `en`, `pt`, `fr`).
 - `voice`: voz de espeak-ng. Vacío: la del idioma (por ejemplo `es-419`).
 - `rate`: velocidad de la voz, de 80 a 400 palabras por minuto.
 - `volume`: volumen, de 10 a 100.
