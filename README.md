@@ -302,6 +302,11 @@ El resultado queda en `out/`: `bootvoice.iso` (unos 64 MB), `ventoy_grub.cfg`,
 Los paquetes de Ubuntu se descargan de snapshot.ubuntu.com con fecha fija y se
 verifican con SHA-256 (`build/packages.lock`).
 
+La compilación es reproducible: con el mismo commit y las mismas versiones de
+las herramientas (anotadas en `BUILDINFO`), `SHA256SUMS` sale igual en
+cualquier máquina. Para comparar con una versión publicada:
+`SOURCE_DATE_EPOCH=$(git log -1 --format=%ct) scripts/build.sh`.
+
 Las dependencias de Ubuntu 24.04 se pueden instalar con
 `sudo scripts/ci-deps.sh build` (o `e2e` para las pruebas en QEMU).
 

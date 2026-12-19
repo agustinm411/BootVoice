@@ -297,6 +297,11 @@ Output goes to `out/`: `bootvoice.iso` (about 64 MB), `ventoy_grub.cfg`,
 Ubuntu packages are downloaded from snapshot.ubuntu.com at a fixed date and
 checked with SHA-256 (`build/packages.lock`).
 
+The build is reproducible: with the same commit and the same tool versions
+(listed in `BUILDINFO`), `SHA256SUMS` comes out the same on any machine. To
+compare with a published release:
+`SOURCE_DATE_EPOCH=$(git log -1 --format=%ct) scripts/build.sh`.
+
 On Ubuntu 24.04 the dependencies can be installed with
 `sudo scripts/ci-deps.sh build` (or `e2e` for the QEMU tests).
 
