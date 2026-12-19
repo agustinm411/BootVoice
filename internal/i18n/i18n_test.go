@@ -3,6 +3,7 @@ package i18n
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -11,20 +12,50 @@ func TestBuiltinComplete(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	es, en := c.Get("es"), c.Get("en")
-	if es.Code != "es" || en.Code != "en" {
-		t.Fatal("faltan idiomas")
+	if got := strings.Join(c.Codes(), ","); got != "en,es,fr,pt" {
+		t.Fatalf("idiomas: %s", got)
 	}
-	// Todo mensaje en español debe existir en inglés y viceversa.
-	for k := range es.Messages {
-		if _, ok := en.Messages[k]; !ok {
-			t.Errorf("en: falta %q", k)
+	es := c.Get("es")
+	// Cada idioma tiene exactamente los mensajes del español, voz y locale.
+	for _, code := range c.Codes() {
+		l := c.Get(code)
+		if l.Code != code || l.Voice == "" || l.Locale == "" || l.Name == "" {
+			t.Errorf("%s: faltan code, name, voice o locale", code)
+		}
+		for k := range es.Messages {
+			if l.Messages[k] == "" {
+				t.Errorf("%s: falta %q", code, k)
+			}
+		}
+		for k := range l.Messages {
+			if _, ok := es.Messages[k]; !ok {
+				t.Errorf("es: falta %q (está en %s)", k, code)
+			}
+		}
+		// Los marcadores {x} del español deben estar en la traducción.
+		for k, v := range es.Messages {
+			for _, m := range placeholders(v) {
+				if !strings.Contains(l.Messages[k], m) {
+					t.Errorf("%s: %q sin %s", code, k, m)
+				}
+			}
 		}
 	}
-	for k := range en.Messages {
-		if _, ok := es.Messages[k]; !ok {
-			t.Errorf("es: falta %q", k)
+}
+
+func placeholders(s string) []string {
+	var out []string
+	for {
+		i := strings.Index(s, "{")
+		if i < 0 {
+			return out
 		}
+		j := strings.Index(s[i:], "}")
+		if j < 0 {
+			return out
+		}
+		out = append(out, s[i:i+j+1])
+		s = s[i+j+1:]
 	}
 }
 
@@ -44,7 +75,7 @@ func TestFallbacks(t *testing.T) {
 	if c.Get("es-419").Code != "es" || c.Get("xx").Code != "es" {
 		t.Fatal("fallback")
 	}
-	if c.Next("es").Code != "en" || c.Next("en").Code != "es" {
+	if c.Next("en").Code != "es" || c.Next("es").Code != "fr" || c.Next("pt").Code != "en" {
 		t.Fatal("ciclo")
 	}
 }

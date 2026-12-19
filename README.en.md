@@ -17,7 +17,8 @@ Bootvoice adds a selector that speaks. When booting from the drive:
 3. After confirming with Enter, the computer restarts and boots that image once.
 4. On the next boot, Bootvoice comes back.
 
-Default language: Spanish. English is included, and more can be added.
+Default language: Spanish. English, Brazilian Portuguese and French are
+included, and more can be added.
 
 ## Status
 
@@ -141,7 +142,8 @@ desktop, 64 bit".
 - H or F1: spoken help.
 - Plus and minus: speech rate.
 - Page Up and Page Down: volume.
-- L: change language (announced in the new language).
+- L: change language (announced in the new language). Order: English,
+  Spanish, French, Portuguese.
 - Escape: open the normal Ventoy menu.
 
 If no key is pressed for 30 seconds, the instructions are repeated.
@@ -260,7 +262,7 @@ Changes made with the keyboard (language, rate, volume) are saved there.
 }
 ```
 
-- `language`: interface language (`es`, `en`).
+- `language`: interface language (`es`, `en`, `pt`, `fr`).
 - `voice`: espeak-ng voice. Empty: the language's voice (for example `en-us`).
 - `rate`: speech rate, 80 to 400 words per minute.
 - `volume`: volume, 10 to 100.
