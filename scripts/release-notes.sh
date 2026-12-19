@@ -11,10 +11,10 @@ cat <<NOTES
 ## Español
 $es
 
-Instalación: descomprima el ZIP y ejecute \`sudo ./install.sh /dev/sdX\` (memoria con Ventoy). Ver README.md.
+Instalación desde Windows: descomprima el ZIP de Windows y abra \`bootvoice.exe\`. Desde Linux: descomprima el ZIP de Linux y ejecute \`sudo ./install.sh /dev/sdX\` (memoria con Ventoy). Ver README.md.
 
 ## English
 $en
 
-Install: unzip and run \`sudo ./install.sh /dev/sdX\` (drive with Ventoy). See README.en.md.
+Install from Windows: extract the Windows ZIP and open \`bootvoice.exe\`. From Linux: extract the Linux ZIP and run \`sudo ./install.sh /dev/sdX\` (drive with Ventoy). See README.en.md.
 NOTES
