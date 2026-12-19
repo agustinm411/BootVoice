@@ -77,7 +77,7 @@ mountp1() {
         ntfs) ntfs-3g "$LOOP" "$W/mnt" ;;
         # fusefat no escribe bien y la máquina de pruebas puede no tener vfat:
         # se copia el contenido con mtools y se vuelve a escribir al desmontar.
-        fat32) rm -rf "$W/mnt"; mkdir -p "$W/mnt"
+        fat32) rm -rf "${W:?}/mnt"; mkdir -p "$W/mnt"
                mcopy -s -n -i "$LOOP" '::/*' "$W/mnt/" 2>/dev/null || true ;;
         ext4) mount -t ext4 "$LOOP" "$W/mnt" ;;
     esac
