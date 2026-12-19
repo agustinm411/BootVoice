@@ -127,5 +127,8 @@ jobs:
           rc=${PIPESTATUS[0]}
           { echo '```'; grep -E '^(OK|FAIL|INFO)' a11y.log; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           echo "== registro serie del arranque 2 (final)"
-          sudo tail -c 20000 work/${{ matrix.iso }}-2.log | tr -cd '\11\12\15\40-\176'
+          sudo tail -c 6000 work/${{ matrix.iso }}-2.log | tr -cd '\11\12\15\40-\176'
+          echo "== diagnóstico del prototipo (si lo hay)"
+          sudo grep -a 'bootvoice' work/${{ matrix.iso }}-2.log | tr -cd '\11\12\15\40-\176' | tail -20
+          sudo sed -n '/BVDIAG ps/,/BVDIAG fin/p' work/${{ matrix.iso }}-2.log | tr -cd '\11\12\15\40-\176'
           exit "$rc"
