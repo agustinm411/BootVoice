@@ -21,7 +21,8 @@ Idioma por defecto: español. También incluye inglés, y se pueden añadir más
 
 ## Requisitos
 
-- Una memoria USB con Ventoy ya instalado (probado con Ventoy 1.1.19).
+- Una memoria USB con Ventoy (probado con Ventoy 1.1.19). Desde Windows, el
+  instalador de Bootvoice puede instalar Ventoy en la memoria.
 - Equipo x86_64 (64 bits), con arranque UEFI o BIOS tradicional.
 - Para oír la voz: tarjeta de sonido compatible (Intel HDA, USB, AC97, Intel
   SOF de portátiles recientes y otras). Si no hay sonido, Bootvoice usa
@@ -29,7 +30,39 @@ Idioma por defecto: español. También incluye inglés, y se pueden añadir más
 
 ## Instalación
 
-Desde Linux, con la memoria conectada:
+### Desde Windows
+
+Un programa de consola, en español o inglés según Windows, que se usa con
+NVDA o el Narrador: frases cortas, una por línea, y respuestas con un número
+y Enter. Guía paso a paso: `docs/prueba-windows.md`.
+
+1. Descargar `bootvoice-0.3.0-windows-x86_64.zip` de la página de
+   publicaciones (Releases) del proyecto en GitHub y descomprimirlo
+   ("Extraer todo").
+2. Si la memoria todavía no tiene Ventoy: descargar el ZIP de Ventoy para
+   Windows (github.com/ventoy/Ventoy/releases) y descomprimirlo dentro de la
+   carpeta `bootvoice-0.3.0`.
+3. Abrir `bootvoice.exe`. Opciones:
+   1. Instalar Bootvoice en una memoria que ya tiene Ventoy.
+   2. Preparar una memoria con Ventoy (borra la memoria; pide escribir
+      BORRAR) e instalar Bootvoice. Usa Ventoy2Disk en modo de línea de
+      comandos y Windows pide permiso de administrador.
+   3. Quitar Bootvoice.
+   4. Ver el estado de las memorias.
+
+Instalar o quitar Bootvoice no necesita permisos de administrador ni toca
+otros discos: solo memorias con la estructura de Ventoy. El disco de Windows
+nunca se ofrece. Si Windows avisa "Windows protegió su PC" (el programa no
+está firmado): "Más información" y "Ejecutar de todas formas".
+
+También se puede usar desde la línea de comandos:
+`bootvoice.exe install|uninstall|status|ventoy`, con `-target E:`, `-yes`,
+`-lang es|en`, y para `ventoy`: `-gpt`, `-nosb` (sin Secure Boot), `-all`
+(ofrecer también discos que no son USB).
+
+### Desde Linux
+
+Con la memoria conectada:
 
 1. Descargar el ZIP de la última versión desde la página de publicaciones
    (Releases) del proyecto en GitHub, por ejemplo
@@ -297,7 +330,8 @@ scripts/build.sh
 ```
 
 El resultado queda en `out/`: `bootvoice.iso` (unos 64 MB), `ventoy_grub.cfg`,
-`bootvoice` (programa para instalar) y `SHA256SUMS`.
+`bootvoice` (instalador para Linux), `bootvoice.exe` (instalador para Windows)
+y `SHA256SUMS`.
 
 Los paquetes de Ubuntu se descargan de snapshot.ubuntu.com con fecha fija y se
 verifican con SHA-256 (`build/packages.lock`).
@@ -334,6 +368,8 @@ publicarlo. `bootvoice version` muestra la versión, que también aparece en
   `sudo FS=ntfs tests/e2e/e2e_qemu.sh "bios uefi" out` (también `fat32`, `ext4`)
 - Secure Boot, con el registro de la clave hecho solo con teclas:
   `sudo tests/e2e/secureboot_qemu.sh out`
+- Instalador de Windows con Wine (instalar, quitar, Ventoy2Disk falso):
+  `tests/wine/wine_test.sh out`
 - Arranque con voz en ISOs reales (Arch, Debian, Ubuntu; hay que descargarlas):
   `sudo tests/e2e/a11y_qemu.sh DIR_ISOS uefi out`
 

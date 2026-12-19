@@ -21,4 +21,6 @@ Primera versión publicada.
 - Entrada "Disco interno del equipo".
 - Memoria en exFAT, NTFS, FAT32 o ext4.
 - Secure Boot (con registro de la clave de Ventoy guiado por teclas).
+- Instalador para Windows (`bootvoice.exe`, consola para NVDA y el Narrador):
+  instala o quita Bootvoice y prepara la memoria con Ventoy2Disk.
 - BIOS y UEFI x86_64. Imagen reproducible.

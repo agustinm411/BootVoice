@@ -80,6 +80,9 @@ done
 log "Compilando el selector"
 (cd "$REPO" && CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -buildvcs=false \
     -ldflags="-s -w -buildid= -X main.version=$VERSION" -o "$ROOT/usr/bin/bootvoice" ./cmd/bootvoice)
+# Instalador para Windows (programa de consola).
+(cd "$REPO" && CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -trimpath -buildvcs=false \
+    -ldflags="-s -w -buildid= -X main.version=$VERSION" -o "$WORK/bootvoice.exe" ./cmd/bootvoice-win)
 
 # espeak-ng, aplay, amixer + bibliotecas
 install -m 0755 "$DEBX/usr/bin/espeak-ng" "$DEBX/usr/bin/aplay" "$DEBX/usr/bin/amixer" "$DEBX/usr/bin/alsaucm" "$ROOT/usr/bin/"
@@ -228,6 +231,7 @@ rm -rf "$WORK/mkrescue.iso" "$TREE"
 
 cp "$REPO/ventoy/ventoy_grub.cfg" "$OUT/ventoy_grub.cfg"
 cp "$ROOT/usr/bin/bootvoice" "$OUT/bootvoice"   # para el instalador (x86_64)
+cp "$WORK/bootvoice.exe" "$OUT/bootvoice.exe"   # instalador para Windows
 echo "$VERSION" > "$OUT/VERSION"
 # Entorno de compilación: herramientas del sistema cuyo resultado entra en la
 # ISO (GRUB para BIOS, xorriso, zstd, cpio, mtools...). Con las mismas
@@ -253,7 +257,7 @@ echo "$VERSION" > "$OUT/VERSION"
     echo "sha256 efi.img: $(sha256sum < "$WORK/efi.img" | cut -c1-64)"
     echo "sha256 eltorito.img: $ELTORITO_SUM"
 } > "$OUT/BUILDINFO"
-(cd "$OUT" && sha256sum bootvoice.iso ventoy_grub.cfg bootvoice > SHA256SUMS)
+(cd "$OUT" && sha256sum bootvoice.iso ventoy_grub.cfg bootvoice bootvoice.exe > SHA256SUMS)
 
 log "Listo"
 ls -la "$OUT/bootvoice.iso" "$ISO/boot/initrd.img" "$ISO/boot/vmlinuz"

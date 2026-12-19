@@ -37,7 +37,7 @@ jobs:
       - name: Pruebas unitarias
         run: go test ./...
       - name: Paquetes del instalador compilan para Windows
-        run: GOOS=windows go vet ./internal/install ./internal/a11y ./internal/ventoyjson ./internal/grubenv ./internal/config ./internal/iso9660
+        run: GOOS=windows go vet ./internal/install ./internal/a11y ./internal/ventoyjson ./internal/grubenv ./internal/config ./internal/iso9660 ./internal/winsetup ./cmd/bootvoice-win ./tests/wine/...
 
   build:
     runs-on: ubuntu-24.04
@@ -88,10 +88,36 @@ jobs:
             b1/bootvoice.iso
             b1/ventoy_grub.cfg
             b1/bootvoice
+            b1/bootvoice.exe
             b1/SHA256SUMS
             b1/VERSION
             b1/BUILDINFO
           retention-days: 14
+
+  wine:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - uses: actions/download-artifact@v4
+        with:
+          name: bootvoice-build
+          path: out
+      - name: Dependencias
+        run: |
+          chmod +x out/bootvoice
+          sudo scripts/ci-deps.sh wine
+      - name: Instalador de Windows con Wine
+        run: |
+          set +e
+          tests/wine/wine_test.sh out 2>&1 | tee wine.log
+          rc=${PIPESTATUS[0]}
+          { echo '```'; grep -E '^(OK|FALLA)' wine.log; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit "$rc"
 
   e2e:
     needs: build

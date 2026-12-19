@@ -21,4 +21,7 @@ First published version.
 - "Internal disk of this computer" entry.
 - Drive in exFAT, NTFS, FAT32 or ext4.
 - Secure Boot (Ventoy key enrollment guided by keys).
+- Windows installer (`bootvoice.exe`, a console program for NVDA and
+  Narrator): installs or removes Bootvoice and prepares the drive with
+  Ventoy2Disk.
 - BIOS and UEFI x86_64. Reproducible image.

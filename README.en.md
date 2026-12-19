@@ -21,7 +21,8 @@ Default language: Spanish. English is included, and more can be added.
 
 ## Requirements
 
-- A USB drive with Ventoy already installed (tested with Ventoy 1.1.19).
+- A USB drive with Ventoy (tested with Ventoy 1.1.19). On Windows, the
+  Bootvoice installer can install Ventoy on the drive.
 - An x86_64 (64-bit) computer, booting in UEFI or legacy BIOS mode.
 - To hear speech: a supported sound card (Intel HDA, USB, AC97, Intel SOF in
   recent laptops and others). Without sound, Bootvoice uses beeps from the
@@ -29,7 +30,38 @@ Default language: Spanish. English is included, and more can be added.
 
 ## Installation
 
-From Linux, with the drive plugged in:
+### From Windows
+
+A console program, in Spanish or English depending on Windows, made to be
+used with NVDA or Narrator: short sentences, one per line, and answers with
+a number and Enter. Step-by-step guide (Spanish): `docs/prueba-windows.md`.
+
+1. Download `bootvoice-0.3.0-windows-x86_64.zip` from the project's Releases
+   page on GitHub and extract it ("Extract All").
+2. If the drive does not have Ventoy yet: download the Ventoy ZIP for Windows
+   (github.com/ventoy/Ventoy/releases) and extract it inside the
+   `bootvoice-0.3.0` folder.
+3. Open `bootvoice.exe`. Options:
+   1. Install Bootvoice on a drive that already has Ventoy.
+   2. Prepare a drive with Ventoy (erases the drive; asks you to type ERASE)
+      and install Bootvoice. It uses Ventoy2Disk in command-line mode, and
+      Windows asks for administrator permission.
+   3. Remove Bootvoice.
+   4. Show the status of the drives.
+
+Installing or removing Bootvoice needs no administrator permission and does
+not touch other disks: only drives with the Ventoy layout. The Windows disk is
+never offered. If Windows says "Windows protected your PC" (the program is
+not signed): "More info" and "Run anyway".
+
+It also works from the command line:
+`bootvoice.exe install|uninstall|status|ventoy`, with `-target E:`, `-yes`,
+`-lang es|en`, and for `ventoy`: `-gpt`, `-nosb` (no Secure Boot), `-all`
+(also offer non-USB disks).
+
+### From Linux
+
+With the drive plugged in:
 
 1. Download the latest version's ZIP from the project's Releases page on
    GitHub, for example `bootvoice-0.3.0-linux-x86_64.zip`, and its `.sha256` file.
@@ -292,7 +324,8 @@ scripts/build.sh
 ```
 
 Output goes to `out/`: `bootvoice.iso` (about 64 MB), `ventoy_grub.cfg`,
-`bootvoice` (installer program) and `SHA256SUMS`.
+`bootvoice` (Linux installer), `bootvoice.exe` (Windows installer) and
+`SHA256SUMS`.
 
 Ubuntu packages are downloaded from snapshot.ubuntu.com at a fixed date and
 checked with SHA-256 (`build/packages.lock`).
@@ -329,6 +362,8 @@ appears in `bootvoice/diag.log`.
   `sudo FS=ntfs tests/e2e/e2e_qemu.sh "bios uefi" out` (also `fat32`, `ext4`)
 - Secure Boot, enrolling the key with keys only:
   `sudo tests/e2e/secureboot_qemu.sh out`
+- Windows installer under Wine (install, remove, fake Ventoy2Disk):
+  `tests/wine/wine_test.sh out`
 - Speech in real ISOs (Arch, Debian, Ubuntu; download them first):
   `sudo tests/e2e/a11y_qemu.sh ISO_DIR uefi out`
 
