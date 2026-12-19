@@ -23,7 +23,6 @@ type Lang struct {
 	Code     string            `json:"code"`
 	Name     string            `json:"name"`
 	Voice    string            `json:"voice"`
-	Locale   string            `json:"locale"` // para las ISOs destino, ej. "es_MX.UTF-8"
 	Messages map[string]string `json:"messages"`
 	Words    map[string]string `json:"words"`
 	Arch     map[string]string `json:"arch"`
@@ -97,9 +96,6 @@ func (c *Catalog) add(b []byte) error {
 	}
 	if l.Voice != "" {
 		base.Voice = l.Voice
-	}
-	if l.Locale != "" {
-		base.Locale = l.Locale
 	}
 	for k, v := range l.Messages {
 		base.Messages[k] = v

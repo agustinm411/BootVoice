@@ -2,12 +2,7 @@
     "code": "es",
     "name": "Español",
     "voice": "es-419",
-    "locale": "es_ES.UTF-8",
     "messages": {
-        "with_speech": "arranca con voz",
-        "hint_gnome_orca": "Para activar el lector de pantalla, pulse Súper, Alt y S.",
-        "hint_narrator": "Para activar el Narrador, pulse Control, Windows y Enter.",
-        "hint_no_reader": "Atención: esta imagen puede no tener lector de pantalla.",
         "local_disk": "Disco interno del equipo",
         "oneshot_failed": "Atención: no se pudo arrancar la imagen elegida, porque el arranque no puede escribir en esta memoria. Formatee la partición de la memoria con exFAT, el formato normal de Ventoy.",
         "welcome": "Bootvoice, selector hablado de imágenes.",

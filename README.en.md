@@ -191,59 +191,16 @@ test a computer and send that report.
 - Choice accepted: three rising tones.
 - Error: one long low tone.
 
-## The chosen system starts with speech
+## Screen reader of the chosen system
 
-If Bootvoice recognizes the image, it boots it in its speech mode, without
-touching the image's menu. It says so when reading the list: "1 of 3, Arch
-Linux, starts with speech".
+Bootvoice boots the image as it is, without changing its menus. The chosen
+system's screen reader is turned on the way that system provides. Some
+common shortcuts:
 
-- Arch Linux: "with speech" entry (espeakup).
-- Debian installer (netinst or DVD): "Install with speech synthesis".
-- Ubuntu desktop 24.04, Linux Mint (Cinnamon) and Debian live (GNOME): Orca
-  screen reader, in Bootvoice's language.
-
-For other known images, Bootvoice says the shortcut before booting:
-
-- Fedora Workstation: "To turn on the screen reader, press Super, Alt and S".
-- Windows: "To turn on Narrator, press Control, Windows and Enter".
-- openSUSE (Agama installer): "Warning: this image may not have a screen reader".
-
-Only that boot changes. The entries Bootvoice adds to `ventoy.json` are
-removed the next time Bootvoice starts. From the normal Ventoy menu, images
-boot as always.
-
-If `ventoy.json` already has its own `conf_replace` or `injection` for that
-image, Bootvoice leaves them alone and the image boots as it is.
-
-To turn this off: `"target_accessibility": false` in `bootvoice.json`.
-
-### Rules
-
-Each distribution has a JSON rule (`internal/a11y/rules/`). You can add or fix
-rules without rebuilding, in the `/bootvoice/a11y/rules/` folder on the drive.
-A rule with the same `id` replaces the built-in one.
-
-A rule has:
-
-- `match`: how to recognize the image. `exists` (files that must be there),
-  `absent` (files that must not), `contains` (file and text).
-- `replace`: image files to change (Ventoy's `conf_replace` plugin, at most 2
-  per mode). Each one with `modes` (`legacy`, `uefi`, empty: both), `file`,
-  `img` (1 to also change it inside the EFI image) and `edits`:
-  - `find` and `replace`: Go regular expression; `count` limits the changes.
-  - `require`: expression that must be present.
-  - `prepend`, `append`: text at the start or the end.
-  - `{locale}` (for example `en_US.UTF-8`) and `{lang}` can be used.
-- `inject`: files added to the initramfs (`injection` plugin).
-- `hint`: message with the shortcut, if the image has no automatic speech mode.
-
-If a change does not find what it looks for, the image boots as it is.
-
-To see which rule recognizes each image:
-
-```bash
-out/bootvoice a11y -target /media/VENTOY -mode uefi /iso/my-image.iso
-```
+- Windows (setup and desktop): Control, Windows and Enter turns on Narrator.
+- Ubuntu, Fedora and other GNOME desktops: Super, Alt and S turns on Orca.
+- Debian installer: at the boot menu, the S key and Enter choose the install
+  with speech synthesis.
 
 ## Configuration
 
@@ -257,7 +214,6 @@ Changes made with the keyboard (language, rate, volume) are saved there.
     "rate": 160,
     "volume": 80,
     "idle_repeat_seconds": 30,
-    "target_accessibility": true,
     "local_disk_entry": true,
     "remember_last": true,
     "aliases": {
@@ -272,7 +228,6 @@ Changes made with the keyboard (language, rate, volume) are saved there.
 - `volume`: volume, 10 to 100.
 - `idle_repeat_seconds`: seconds without keys before repeating the instructions.
   0 turns repetition off.
-- `target_accessibility`: boot the chosen image in its speech mode.
 - `local_disk_entry`: show the "Internal disk of this computer" entry.
 - `remember_last`: start the list at the last chosen image (Bootvoice stores
   it in `last_image`).
@@ -326,10 +281,6 @@ Each file has:
 - On laptops with ASoC sound (Intel SOF, SoundWire) it applies the card's UCM
   profile with `alsaucm` (speakers if present, else headphones) and plays on
   the output the profile names.
-- For speech in the chosen system, the selector reads the ISO (ISO9660,
-  without mounting it), writes modified copies of its menus to
-  `/bootvoice/a11y/` and adds `conf_replace` / `injection` entries to
-  `ventoy.json` for that image only.
 
 More details (in Spanish): [docs/fase0-informe.md](docs/fase0-informe.md) and
 [docs/fase2a-informe.md](docs/fase2a-informe.md).
@@ -390,9 +341,6 @@ appears in `bootvoice/diag.log`.
   `sudo tests/e2e/secureboot_qemu.sh out`
 - Windows installer under Wine (install, remove, fake Ventoy2Disk):
   `tests/wine/wine_test.sh out`
-- Speech in real ISOs (Arch, Debian, Ubuntu, Mint, Debian live, Fedora;
-  download them first; `ISOS="..."` picks which):
-  `sudo tests/e2e/a11y_qemu.sh ISO_DIR uefi out`
 
 ## Known limitations
 
@@ -413,11 +361,6 @@ appears in `bootvoice/diag.log`.
 - Installers that restart several times (Windows) come back to Bootvoice on
   the second boot, just as Ventoy returns to its menu. To continue with the
   installed system, choose "Internal disk of this computer".
-- Speech in the chosen system: tested with Arch 2026.12, Debian 13.8 netinst,
-  Ubuntu 24.04.5 desktop, Linux Mint 27 Cinnamon and Debian live 13.8 GNOME.
-  Other versions may need rule changes. On Mint, Cinnamon with Orca reads less
-  than GNOME. On Fedora 45, Orca speaks at first but then stops responding
-  (under study): Bootvoice only gives the shortcut.
 
 ## License
 

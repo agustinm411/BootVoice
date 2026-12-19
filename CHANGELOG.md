@@ -13,6 +13,13 @@ Primera versión. Incluye todo lo de 0.0.1-rc.1 y además:
   defecto). Inicio lleva a la primera.
 - Guías en inglés: prueba en equipos reales, Secure Boot y el instalador de
   Windows.
+- Al elegir una imagen, el equipo vuelve a la memoria aunque se haya elegido
+  con el menú de arranque del equipo (F8, F12...). Solo en UEFI; en BIOS
+  antiguo la memoria tiene que ir primero en el orden de arranque.
+- Se quitó la voz automática en el sistema elegido (reglas por distribución):
+  en un equipo real impedía arrancar Ubuntu. Bootvoice arranca cada imagen
+  tal como es; el lector de pantalla se activa como indique cada sistema.
+  Las entradas que dejaban versiones anteriores en `ventoy.json` se quitan.
 
 ## 0.0.1-rc.1
 
