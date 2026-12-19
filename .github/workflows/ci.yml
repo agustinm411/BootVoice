@@ -71,6 +71,13 @@ jobs:
           echo "bootvoice.iso: $size bytes"
           [ "$size" -lt 100000000 ] || { echo "::error::bootvoice.iso supera 100 MB"; exit 1; }
           echo "Versión $(cat b1/VERSION), bootvoice.iso $((size / 1000000)) MB, reproducible" >> "$GITHUB_STEP_SUMMARY"
+      - name: Entorno de compilación (BUILDINFO)
+        if: always()
+        run: |
+          cat b1/BUILDINFO
+          { echo '```'; cat b1/BUILDINFO; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          echo "::group::Árbol de la ISO"; cat b1/work/isotree.manifest; echo "::endgroup::"
+          echo "::group::initramfs"; cat b1/work/initramfs.manifest; echo "::endgroup::"
       - name: Permisos de la caché
         run: sudo chown -R "$USER" debcache
       - uses: actions/upload-artifact@v4
@@ -82,6 +89,7 @@ jobs:
             b1/bootvoice
             b1/SHA256SUMS
             b1/VERSION
+            b1/BUILDINFO
           retention-days: 14
 
   e2e:

@@ -215,11 +215,31 @@ xorriso -as mkisofs -graft-points -r -volid BOOTVOICE \
     --sort-weight 0 / --sort-weight 1 /boot \
     -o "$OUT/bootvoice.iso" "$TREE" -- \
     -volume_date all_file_dates "=$SOURCE_DATE_EPOCH" >/dev/null 2>&1
+ELTORITO_SUM=$(sha256sum < "$TREE/boot/grub/i386-pc/eltorito.img" | cut -c1-64)
+(cd "$TREE" && find . -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum) > "$WORK/isotree.manifest"
 rm -rf "$WORK/mkrescue.iso" "$TREE"
 
 cp "$REPO/ventoy/ventoy_grub.cfg" "$OUT/ventoy_grub.cfg"
 cp "$ROOT/usr/bin/bootvoice" "$OUT/bootvoice"   # para el instalador (x86_64)
 echo "$VERSION" > "$OUT/VERSION"
+# Entorno de compilación: herramientas del sistema cuyo resultado entra en la
+# ISO (GRUB para BIOS, xorriso, zstd, cpio, mtools...). Con las mismas
+# versiones y la misma fecha, la ISO es idéntica byte a byte.
+{
+    echo "version: $VERSION"
+    echo "source_date_epoch: $SOURCE_DATE_EPOCH"
+    echo "snapshot: $SNAPSHOT"
+    echo "go: $(go version | awk '{print $3}')"
+    dpkg-query -W -f '${Package}: ${Version}\n' grub-common grub-pc-bin grub-efi-amd64-bin \
+        xorriso libisofs6t64 libburn4t64 mtools dosfstools zstd libzstd1 cpio kmod faketime gcc binutils 2>/dev/null || true
+    # Partes de la ISO, para encontrar qué cambió si dos compilaciones difieren.
+    (cd "$ROOT" && find . -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum) > "$WORK/initramfs.manifest"
+    echo "sha256 initramfs.manifest: $(sha256sum < "$WORK/initramfs.manifest" | cut -c1-64)"
+    echo "sha256 isotree.manifest: $(sha256sum < "$WORK/isotree.manifest" | cut -c1-64)"
+    echo "sha256 initrd.img: $(sha256sum < "$ISO/boot/initrd.img" | cut -c1-64)"
+    echo "sha256 efi.img: $(sha256sum < "$WORK/efi.img" | cut -c1-64)"
+    echo "sha256 eltorito.img: $ELTORITO_SUM"
+} > "$OUT/BUILDINFO"
 (cd "$OUT" && sha256sum bootvoice.iso ventoy_grub.cfg bootvoice > SHA256SUMS)
 
 log "Listo"

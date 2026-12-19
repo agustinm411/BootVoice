@@ -22,7 +22,7 @@ D=$STAGE/$NAME
 mkdir -p "$D/docs"
 
 (cd "$OUT" && sha256sum -c --quiet SHA256SUMS) || { echo "SHA256SUMS no coincide en $OUT" >&2; exit 1; }
-cp "$OUT/bootvoice.iso" "$OUT/ventoy_grub.cfg" "$OUT/bootvoice" "$D/"
+cp "$OUT/bootvoice.iso" "$OUT/ventoy_grub.cfg" "$OUT/bootvoice" "$OUT/BUILDINFO" "$D/"
 cp "$REPO/scripts/install.sh" "$D/install.sh"
 cp "$REPO/README.md" "$REPO/README.en.md" "$REPO/LICENSE" "$REPO/CHANGELOG.md" "$REPO/CHANGELOG.en.md" "$D/"
 cp "$REPO/docs/prueba-hardware.md" "$REPO/docs/secure-boot.md" "$D/docs/"
