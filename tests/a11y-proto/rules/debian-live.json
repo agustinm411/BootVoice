@@ -1,0 +1,40 @@
+{
+    "id": "debian-live",
+    "name": "Debian live",
+    "match": {
+        "exists": ["/live/filesystem.squashfs", "/boot/grub/grub.cfg", "/isolinux/live.cfg", "/boot/grub/install_start.cfg"],
+        "contains": [{"file": "/boot/grub/grub.cfg", "text": "menuentry \"Live system (amd64)\""}]
+    },
+    "replace": [
+        {
+            "modes": ["uefi"],
+            "file": "/boot/grub/grub.cfg",
+            "edits": [
+                {"find": "boot=live components quiet splash findiso", "replace": "boot=live components locales={locale} quiet splash findiso", "count": 1},
+                {"prepend": "set timeout=2\n"}
+            ]
+        },
+        {
+            "modes": ["legacy"],
+            "file": "/isolinux/live.cfg",
+            "edits": [
+                {"find": "append boot=live components quiet splash", "replace": "append boot=live components locales={locale} quiet splash", "count": 1}
+            ]
+        },
+        {
+            "modes": ["legacy"],
+            "file": "/isolinux/isolinux.cfg",
+            "edits": [
+                {"find": "(?m)^timeout 0$", "replace": "timeout 20"}
+            ]
+        }
+    ],
+    "inject": [
+        {
+            "files": [
+                {"path": "scripts/init-bottom/bootvoice-a11y", "source": "files/debian-live-a11y", "mode": "0755"},
+                {"path": "scripts/init-bottom/ORDER", "source": "files/debian-live-ORDER", "mode": "0644"}
+            ]
+        }
+    ]
+}

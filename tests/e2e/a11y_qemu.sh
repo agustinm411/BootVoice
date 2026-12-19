@@ -13,8 +13,14 @@
 # Requiere root, qemu-system-x86, ovmf, exfat-fuse, parted, python3 y una
 # compilación previa (scripts/build.sh). Las ISOs no se descargan aquí.
 # Uso: sudo tests/e2e/a11y_qemu.sh DIR_ISOS [bios|uefi] [dir_build] [dir_trabajo]
-#   DIR_ISOS con arch.iso, debian.iso y/o ubuntu.iso (ISOS="arch debian" elige).
-#   Tiempos (s) del arranque 2: ISO_SECONDS (600), UBUNTU_SECONDS (2100).
+#   DIR_ISOS con NOMBRE.iso de cada ISO de ISOS (por defecto "arch debian ubuntu").
+#   DESKTOP: ISOs de escritorio (Tab cada minuto, más tiempo); por defecto
+#     "ubuntu mint fedora debian-gnome".
+#   Tiempos (s) del arranque 2: ISO_SECONDS (600), DESKTOP_SECONDS (2100).
+#   RULES_DIR: reglas extra que se copian a /bootvoice/a11y/rules de la memoria.
+#   BASELINE=1: sin Bootvoice ni reglas; la ISO arranca como viene (para
+#     comparar). Solo el arranque 2.
+#   SHOT=1: imprime la última captura de pantalla (PNG pequeño, base64).
 set -uo pipefail
 
 ISODIR=$1
@@ -23,6 +29,7 @@ REPO=$(cd "$(dirname "$0")/../.." && pwd)
 OUT=${3:-$REPO/out}
 W=${4:-$(mktemp -d)}
 LIST=${ISOS:-arch debian ubuntu}
+DESKTOP=" ${DESKTOP:-ubuntu mint fedora debian-gnome} "
 VENTOY_VER=${VENTOY_VER:-1.1.19}
 OVMF_CODE=${OVMF_CODE:-/usr/share/OVMF/OVMF_CODE_4M.fd}
 OVMF_VARS=${OVMF_VARS:-/usr/share/OVMF/OVMF_VARS_4M.fd}
@@ -56,6 +63,10 @@ mountp1
 mkdir -p "$W/mnt/iso"
 for n in $LIST; do cp "$ISODIR/$n.iso" "$W/mnt/iso/" || ko "falta $ISODIR/$n.iso"; done
 "$REPO/scripts/install.sh" --from "$OUT" --yes "$W/mnt" >/dev/null || ko "instalación"
+if [ -n "${RULES_DIR:-}" ]; then
+    mkdir -p "$W/mnt/bootvoice/a11y"
+    cp -r "$RULES_DIR" "$W/mnt/bootvoice/a11y/rules"
+fi
 cp "$W/mnt/ventoy/ventoy.json" "$W/ventoy.installed.json"
 umountp1
 
@@ -109,11 +120,38 @@ print("%.1f" % (0.02 * sum(1 for i in range(0, len(d) - win, win)
                            if math.sqrt(sum(x * x for x in d[i:i + win]) / win) > 300)))
 EOF
 }
+# Captura PPM -> PNG gris a 1/4, en base64 (sin bibliotecas).
+shot_b64() {
+    python3 - "$1" <<'EOF'
+import sys, zlib, struct, base64
+b = open(sys.argv[1], "rb").read()
+parts = b.split(maxsplit=4)
+w, h = int(parts[1]), int(parts[2]); px = parts[4]
+rows = []
+for y in range(0, h, 4):
+    row = bytearray([0])
+    for x in range(0, w, 4):
+        i = (y * w + x) * 3
+        row.append((px[i] * 3 + px[i + 1] * 6 + px[i + 2]) // 10)
+    rows.append(bytes(row))
+W, H = len(rows[0]) - 1, len(rows)
+def chunk(t, d): return struct.pack(">I", len(d)) + t + d + struct.pack(">I", zlib.crc32(t + d))
+png = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", W, H, 8, 0, 0, 0, 0)) \
+    + chunk(b"IDAT", zlib.compress(b"".join(rows), 9)) + chunk(b"IEND", b"")
+print(base64.b64encode(png).decode())
+EOF
+}
 json_same() { python3 -c 'import json,sys; sys.exit(json.load(open(sys.argv[1])) != json.load(open(sys.argv[2])))' "$1" "$2"; }
 
 # ------------------------------------------------------------ prueba
 for n in $LIST; do
-    say "===== $n ($MODE)"
+    say "===== $n ($MODE)${BASELINE:+ sin cambios}"
+    if [ -n "${BASELINE:-}" ]; then
+        # La ISO como viene: arranque único sin preparar la voz.
+        mountp1
+        "$OUT/bootvoice" set-next -target "$W/mnt" "/iso/$n.iso" || ko "[$n] set-next"
+        umountp1
+    else
     # Arranque 1: elegir la ISO en Bootvoice.
     qemu_start "$n-1"
     if ! wait_for "$n-1" "\[/iso/$n.iso\]" 300; then
@@ -136,19 +174,29 @@ for n in $LIST; do
     cp "$W/mnt/ventoy/ventoy.json" "$W/$n-ventoy.json"
     umountp1
 
+    fi
+
     # Arranque 2: la ISO, con voz.
-    T=${ISO_SECONDS:-600}; [ "$n" = ubuntu ] && T=${UBUNTU_SECONDS:-2100}
+    desk=; [[ "$DESKTOP" == *" $n "* ]] && desk=1
+    T=${ISO_SECONDS:-600}; [ -n "$desk" ] && T=${DESKTOP_SECONDS:-${UBUNTU_SECONDS:-2100}}
     qemu_start "$n-2"
     for ((i = 0; i < T; i += 60)); do
         sleep 60
         kill -0 "$QPID" 2>/dev/null || break
         # Escritorio: una tecla por minuto, como haría una persona (Orca habla
         # al cambiar el foco). En consola no: una tecla corta a speakup.
-        if [ "$n" = ubuntu ]; then mon "sendkey tab"; fi
+        if [ -n "$desk" ]; then mon "sendkey tab"; fi
         mon "screendump $W/$n-2.ppm"
     done
     stop
     s=$(active_seconds "$W/$n-2.wav")
+    if [ -n "${SHOT:-}" ] && [ -f "$W/$n-2.ppm" ]; then
+        say "captura $n-2 (PNG base64):"; shot_b64 "$W/$n-2.ppm"; say "fin captura"
+    fi
+    if [ -n "${BASELINE:-}" ]; then
+        say "INFO [$n] sin cambios: $s s de sonido"
+        continue
+    fi
     python3 -c "import sys; sys.exit(not float('$s') >= 10)" \
         && ok "[$n] la ISO arrancó con voz: $s s de sonido" || ko "[$n] la ISO no habló: $s s de sonido"
 
@@ -160,7 +208,12 @@ for n in $LIST; do
     mountp1
     json_same "$W/mnt/ventoy/ventoy.json" "$W/ventoy.installed.json" \
         && ok "[$n] ventoy.json igual que tras la instalación" || ko "[$n] ventoy.json distinto"
-    ls "$W/mnt/bootvoice/a11y/" 2>/dev/null | grep -q . && ko "[$n] quedaron archivos generados" || ok "[$n] sin archivos generados"
+    # Solo cuentan los archivos generados (no las reglas de RULES_DIR).
+    if find "$W/mnt/bootvoice/a11y" -maxdepth 1 -type f 2>/dev/null | grep -q .; then
+        ko "[$n] quedaron archivos generados"
+    else
+        ok "[$n] sin archivos generados"
+    fi
     umountp1
 done
 

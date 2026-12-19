@@ -1,0 +1,120 @@
+# Bootvoice — arranque con voz en ISOs reales (Fase 3C).
+#
+# Descarga cada ISO (con SHA-256 fijo), la arranca en QEMU con KVM y mide los
+# segundos de voz: sin cambios (como viene) y con las reglas de
+# tests/a11y-proto/rules. Imprime la última captura de pantalla en el registro.
+# Tarda: unos 20 minutos por combinación. Se lanza al cambiar las reglas o esta
+# prueba, o a mano.
+name: Voz en ISOs reales
+
+on:
+  push:
+    paths:
+      - 'tests/a11y-proto/**'
+      - 'tests/e2e/a11y_qemu.sh'
+      - 'internal/a11y/**'
+      - '.github/workflows/a11y.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Dependencias
+        run: sudo scripts/ci-deps.sh build
+      - name: Paquetes de Ubuntu (caché)
+        uses: actions/cache@v4
+        with:
+          path: debcache
+          key: debcache-${{ hashFiles('build/packages.lock') }}
+      - name: Compilación
+        run: |
+          sudo env "PATH=$PATH" CACHE="$PWD/debcache" SOURCE_DATE_EPOCH="$(git log -1 --format=%ct)" scripts/build.sh "$PWD/out"
+          sudo chown -R "$(id -u):$(id -g)" debcache out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: a11y-build
+          path: |
+            out/bootvoice.iso
+            out/ventoy_grub.cfg
+            out/bootvoice
+            out/SHA256SUMS
+            out/VERSION
+          retention-days: 7
+
+  voz:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        iso: [mint, fedora, debian-gnome]
+        variant: [base, regla]
+        mode: [uefi]
+        include:
+          - {iso: mint, variant: regla, mode: bios}
+          - {iso: fedora, variant: regla, mode: bios}
+          - {iso: debian-gnome, variant: regla, mode: bios}
+    name: ${{ matrix.iso }} ${{ matrix.variant }} ${{ matrix.mode }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: a11y-build
+          path: out
+      - name: Datos de la ISO
+        id: iso
+        run: |
+          case ${{ matrix.iso }} in
+            mint) u=https://mirror.csclub.uwaterloo.ca/linuxmint/stable/27/linuxmint-27-cinnamon-64bit.iso
+                  h=ec7a7bf20016d2fcc571f3ab677a153086d190c2a956fd15d85e822f48aabbec ;;
+            fedora) u=https://dl.fedoraproject.org/pub/fedora/linux/releases/45/Workstation/x86_64/iso/Fedora-Workstation-Live-45-1.4.x86_64.iso
+                  h=68338c6bfe4f0d64151f2e47efe9f44a8855ad05b460e56b844fb3fa2c9a3beb ;;
+            debian-gnome) u=https://cdimage.debian.org/debian-cd/current-live/amd64/iso-hybrid/debian-live-13.8.0-amd64-gnome.iso
+                  h=2135003cc5d324312720ab26161c1546b5e0a1a382d5e1a18bf0092bdeb7ff9c ;;
+          esac
+          echo "url=$u" >> "$GITHUB_OUTPUT"
+          echo "sha=$h" >> "$GITHUB_OUTPUT"
+      - name: ISO (caché)
+        uses: actions/cache@v4
+        with:
+          path: isos/${{ matrix.iso }}.iso
+          key: iso-${{ steps.iso.outputs.sha }}
+      - name: Descargar la ISO
+        run: |
+          mkdir -p isos
+          f=isos/${{ matrix.iso }}.iso
+          if [ ! -f "$f" ] || [ "$(sha256sum < "$f" | cut -c1-64)" != "${{ steps.iso.outputs.sha }}" ]; then
+            curl -sSfL --retry 5 -o "$f" "${{ steps.iso.outputs.url }}"
+          fi
+          echo "${{ steps.iso.outputs.sha }}  $f" | sha256sum -c
+      - name: Dependencias
+        run: |
+          chmod +x out/bootvoice
+          sudo scripts/ci-deps.sh e2e
+      - name: KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          ls -l /dev/kvm
+      - name: Prueba
+        run: |
+          set +e
+          extra=()
+          if [ "${{ matrix.variant }}" = base ]; then extra=(BASELINE=1); else extra=(RULES_DIR="$PWD/tests/a11y-proto/rules"); fi
+          sudo env ISOS=${{ matrix.iso }} SHOT=1 DESKTOP_SECONDS=900 "${extra[@]}" \
+            tests/e2e/a11y_qemu.sh "$PWD/isos" ${{ matrix.mode }} "$PWD/out" "$PWD/work" 2>&1 | tee a11y.log
+          rc=${PIPESTATUS[0]}
+          { echo '```'; grep -E '^(OK|FAIL|INFO)' a11y.log; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          echo "== registro serie del arranque 2 (final)"
+          sudo tail -c 6000 work/${{ matrix.iso }}-2.log | tr -cd '\11\12\15\40-\176'
+          exit "$rc"
