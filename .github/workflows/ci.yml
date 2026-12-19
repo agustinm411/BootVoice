@@ -78,6 +78,7 @@ jobs:
           { echo '```'; cat b1/BUILDINFO; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           echo "::group::Árbol de la ISO"; cat b1/work/isotree.manifest; echo "::endgroup::"
           echo "::group::initramfs"; cat b1/work/initramfs.manifest; echo "::endgroup::"
+          echo "::group::cabeceras cpio"; cat b1/work/cpio.headers; echo "::endgroup::"
       - name: Permisos de la caché
         run: sudo chown -R "$USER" debcache
       - uses: actions/upload-artifact@v4
