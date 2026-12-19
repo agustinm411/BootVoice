@@ -8,7 +8,6 @@
 //	    "rate": 160,
 //	    "volume": 80,
 //	    "idle_repeat_seconds": 30,
-//	    "target_accessibility": true,
 //	    "remember_last": true,
 //	    "last_image": "/iso/ubuntu.iso",
 //	    "aliases": { "/iso/win11.iso": "Windows 11 de la oficina" }
@@ -37,9 +36,6 @@ type Config struct {
 	Rate       int    `json:"rate"`
 	Volume     int    `json:"volume"`
 	IdleRepeat int    `json:"idle_repeat_seconds"`
-	// TargetAccessibility: arrancar la imagen elegida en su modo con voz
-	// cuando hay una regla para ella.
-	TargetAccessibility bool `json:"target_accessibility"`
 	// LocalDisk: añadir al final de la lista "Arrancar desde el disco del equipo".
 	LocalDisk bool              `json:"local_disk_entry"`
 	Aliases   map[string]string `json:"aliases"`
@@ -49,7 +45,7 @@ type Config struct {
 }
 
 func Default() Config {
-	return Config{Language: "es", Rate: 160, Volume: 80, IdleRepeat: 30, TargetAccessibility: true, LocalDisk: true, Aliases: map[string]string{}, RememberLast: true}
+	return Config{Language: "es", Rate: 160, Volume: 80, IdleRepeat: 30, LocalDisk: true, Aliases: map[string]string{}, RememberLast: true}
 }
 
 // Clamp corrige valores fuera de rango.
@@ -104,8 +100,8 @@ func ventoyjsonTrimBOM(b []byte) []byte {
 }
 
 // Save guarda language, voice, rate, volume, idle_repeat_seconds,
-// target_accessibility, local_disk_entry, remember_last y last_image, conservando
-// el resto del archivo. Si el archivo existente es inválido, lo reemplaza
+// local_disk_entry, remember_last y last_image, conservando el resto del
+// archivo (target_accessibility, de versiones anteriores, se quita). Si el archivo existente es inválido, lo reemplaza
 // (dejando copia .bak).
 func Save(path string, c Config) error {
 	root := &ventoyjson.Value{Obj: &ventoyjson.Object{}}
@@ -122,7 +118,7 @@ func Save(path string, c Config) error {
 	root.Obj.Set("rate", num(c.Rate))
 	root.Obj.Set("volume", num(c.Volume))
 	root.Obj.Set("idle_repeat_seconds", num(c.IdleRepeat))
-	root.Obj.Set("target_accessibility", &ventoyjson.Value{Raw: json.RawMessage(strconv.FormatBool(c.TargetAccessibility))})
+	root.Obj.Delete("target_accessibility")
 	root.Obj.Set("local_disk_entry", &ventoyjson.Value{Raw: json.RawMessage(strconv.FormatBool(c.LocalDisk))})
 	root.Obj.Set("remember_last", &ventoyjson.Value{Raw: json.RawMessage(strconv.FormatBool(c.RememberLast))})
 	if c.LastImage != "" || root.Obj.Get("last_image") != nil {

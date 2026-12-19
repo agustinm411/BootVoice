@@ -2,12 +2,7 @@
     "code": "fr",
     "name": "Français",
     "voice": "fr-fr",
-    "locale": "fr_FR.UTF-8",
     "messages": {
-        "with_speech": "démarre avec la voix",
-        "hint_gnome_orca": "Pour activer le lecteur d'écran, appuyez sur Super, Alt et S.",
-        "hint_narrator": "Pour activer le Narrateur, appuyez sur Contrôle, Windows et Entrée.",
-        "hint_no_reader": "Attention : cette image n'a peut-être pas de lecteur d'écran.",
         "local_disk": "Disque interne de l'ordinateur",
         "oneshot_failed": "Attention : l'image choisie n'a pas pu démarrer, car le démarrage ne peut pas écrire sur cette clé. Formatez la partition de la clé en exFAT, le format habituel de Ventoy.",
         "welcome": "Bootvoice, sélecteur d'images parlant.",

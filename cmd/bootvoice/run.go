@@ -50,12 +50,6 @@ type actions struct {
 	noReboot bool
 	eng      *speech.Engine
 	log      *logger
-	// Accesibilidad de la imagen destino.
-	target bool
-	rules  []*a11y.Rule
-	mode   string
-	cat    *i18n.Catalog
-	lang   string // idioma actual del selector
 }
 
 func (a *actions) request(target string) error {
@@ -67,15 +61,9 @@ func (a *actions) request(target string) error {
 	return nil
 }
 
-func (a *actions) Boot(path string) error {
-	if a.target && path != selector.LocalDisk {
-		prepareA11y(a.root, a.rules, path, a.mode, vars(a.cat, a.lang), a.log.Printf)
-	}
-	return a.request(path)
-}
-func (a *actions) VentoyMenu() error { return a.request("VENTOY_MENU") }
+func (a *actions) Boot(path string) error { return a.request(path) }
+func (a *actions) VentoyMenu() error      { return a.request("VENTOY_MENU") }
 func (a *actions) SaveConfig(c config.Config) {
-	a.lang = c.Language
 	if err := config.Save(filepath.Join(a.root, "bootvoice.json"), c); err != nil {
 		a.log.Printf("no se pudo guardar bootvoice.json: %v", err)
 	}
@@ -180,19 +168,11 @@ func cmdRun(args []string) error {
 			log.Printf("no se pudo borrar el pedido: %v", err)
 		}
 	}
-	// Quita las entradas de voz del arranque anterior (one-shot).
+	// Quita las entradas de voz que dejaron versiones anteriores.
 	if changed, err := a11y.Cleanup(*root); err != nil {
-		log.Printf("a11y: no se pudieron quitar las entradas anteriores: %v", err)
+		log.Printf("no se pudieron quitar las entradas de voz anteriores: %v", err)
 	} else if changed {
-		log.Printf("a11y: entradas anteriores quitadas de ventoy.json")
-	}
-	mode := a11y.Legacy
-	if system.UEFI() {
-		mode = a11y.UEFI
-	}
-	rules, rerrs := a11y.LoadRules(rulesDir(*root))
-	for _, e := range rerrs {
-		log.Printf("a11y: regla ignorada: %v", e)
+		log.Printf("entradas de voz anteriores quitadas de ventoy.json")
 	}
 	vj, err := ventoyjson.Load(filepath.Join(*root, "ventoy", "ventoy.json"))
 	if err != nil {
@@ -206,18 +186,8 @@ func cmdRun(args []string) error {
 		log.Printf("error al buscar imágenes: %v", err)
 	}
 
-	act := &actions{root: *root, noReboot: *noReboot, eng: eng, log: log,
-		target: cfg.TargetAccessibility, rules: rules, mode: mode, cat: cat, lang: cfg.Language}
+	act := &actions{root: *root, noReboot: *noReboot, eng: eng, log: log}
 	sel := selector.New(cat, cfg, imgs, ventoyjson.Aliases(vj), eng, act)
-	if cfg.TargetAccessibility {
-		sel.SetDescriber(func(p string) (bool, string) {
-			_, st, err := inspect(*root, rules, p, mode, vars(cat, act.lang))
-			if err != nil {
-				log.Printf("a11y: %s: %v", p, err)
-			}
-			return st.Speech, st.Hint
-		})
-	}
 	if staleNext != "" {
 		sel.SetNotice("oneshot_failed")
 	}

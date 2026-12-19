@@ -49,31 +49,19 @@ type Actions interface {
 // equipo". El despachador de GRUB la reconoce.
 const LocalDisk = "LOCAL_DISK"
 
-// Describer dice si una imagen arrancará con voz y, si no, la clave del
-// mensaje con el atajo para activarla ("" si no se sabe). Puede leer la ISO:
-// el selector guarda el resultado.
-type Describer func(path string) (speech bool, hintKey string)
-
-type a11yInfo struct {
-	speech bool
-	hint   string
-}
-
 type Selector struct {
-	describe Describer
-	info     map[string]a11yInfo
-	cat      *i18n.Catalog
-	lang     *i18n.Lang
-	cfg      config.Config
-	imgs     []images.Image
-	aliases  map[string]string // ruta -> alias (ventoy.json + bootvoice.json)
-	notice   string            // aviso que se dice antes de la bienvenida
-	real     int               // imágenes de la memoria (sin la entrada del disco local)
-	cur      int
-	confirm  bool
-	done     bool
-	out      Output
-	act      Actions
+	cat     *i18n.Catalog
+	lang    *i18n.Lang
+	cfg     config.Config
+	imgs    []images.Image
+	aliases map[string]string // ruta -> alias (ventoy.json + bootvoice.json)
+	notice  string            // aviso que se dice antes de la bienvenida
+	real    int               // imágenes de la memoria (sin la entrada del disco local)
+	cur     int
+	confirm bool
+	done    bool
+	out     Output
+	act     Actions
 }
 
 // New crea el selector. aliases: alias de menu_alias de Ventoy; los de
@@ -108,47 +96,8 @@ func New(cat *i18n.Catalog, cfg config.Config, imgs []images.Image, ventoyAliase
 // del arranque anterior).
 func (s *Selector) SetNotice(key string) { s.notice = key }
 
-// SetDescriber activa los anuncios de accesibilidad de la imagen destino.
-func (s *Selector) SetDescriber(d Describer) {
-	s.describe = d
-	s.info = map[string]a11yInfo{}
-}
-
-func (s *Selector) a11y(i int) a11yInfo {
-	if s.describe == nil {
-		return a11yInfo{}
-	}
-	p := s.imgs[i].Path
-	if p == LocalDisk {
-		return a11yInfo{}
-	}
-	if inf, ok := s.info[p]; ok {
-		return inf
-	}
-	sp, h := s.describe(p)
-	inf := a11yInfo{speech: sp, hint: h}
-	s.info[p] = inf
-	return inf
-}
-
-// spokenName es el nombre con ", arranca con voz" si corresponde.
-func (s *Selector) spokenName(i int) string {
-	if s.a11y(i).speech {
-		return s.imgs[i].Name + ", " + s.t("with_speech")
-	}
-	return s.imgs[i].Name
-}
-
-// hint es la frase con el atajo para activar la voz, o "".
-func (s *Selector) hint(i int) string {
-	if inf := s.a11y(i); !inf.speech && inf.hint != "" {
-		return s.t(inf.hint) + " "
-	}
-	return ""
-}
-
 func (s *Selector) confirmText() string {
-	return s.hint(s.cur) + s.t("confirm", "name", s.spokenName(s.cur))
+	return s.t("confirm", "name", s.imgs[s.cur].Name)
 }
 
 func (s *Selector) setLang(l *i18n.Lang) {
@@ -220,7 +169,7 @@ func (s *Selector) say(text string, cue Cue) { s.out.Say(text, cue) }
 
 func (s *Selector) itemText() string {
 	return s.t("position", "n", strconv.Itoa(s.cur+1), "total", strconv.Itoa(len(s.imgs)),
-		"name", s.spokenName(s.cur))
+		"name", s.imgs[s.cur].Name)
 }
 
 func (s *Selector) readCurrent() { s.sayThenItem("", CueItem) }
@@ -319,7 +268,7 @@ func (s *Selector) handleConfirm(k keys.Key) {
 	switch k.Code {
 	case keys.Enter:
 		img := s.imgs[s.cur]
-		s.say(strings.TrimSpace(s.t("booting", "name", img.Name)+" "+s.hint(s.cur)), Cue{Kind: CueOK})
+		s.say(s.t("booting", "name", img.Name), Cue{Kind: CueOK})
 		if s.cfg.RememberLast && s.cfg.LastImage != img.Path {
 			// Antes del pedido de arranque: después se reinicia.
 			s.cfg.LastImage = img.Path

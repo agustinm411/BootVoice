@@ -54,10 +54,18 @@ func TestInstallUninstallRoundTrip(t *testing.T) {
 	if err := SetNext(root, "/iso/x.iso"); err != nil {
 		t.Fatal(err)
 	}
-	// Entrada de voz one-shot pendiente: la desinstalación también la quita.
-	if err := a11y.Apply(root, &a11y.Plan{Image: "/iso/x.iso", Mode: a11y.UEFI,
-		Files:   []a11y.GenFile{{Name: "x-1-grub.cfg", Data: []byte("x")}},
-		Replace: []a11y.ReplaceEntry{{Org: "/boot/grub/grub.cfg", New: a11y.Dir + "/x-1-grub.cfg"}}}); err != nil {
+	// Entrada de voz one-shot que dejó una versión anterior: la desinstalación
+	// también la quita.
+	os.MkdirAll(a11y.LocalDir(root), 0o755)
+	os.WriteFile(filepath.Join(a11y.LocalDir(root), "x-1-grub.cfg"), []byte("x"), 0o644)
+	if err := ventoyjson.UpdateFile(p.VentoyJSON(), func(v *ventoyjson.Value) error {
+		v.Obj.Set("conf_replace", &ventoyjson.Value{IsArr: true, Arr: []*ventoyjson.Value{{Obj: &ventoyjson.Object{Members: []ventoyjson.Member{
+			{Key: "iso", Value: ventoyjson.String("/iso/x.iso")},
+			{Key: "org", Value: ventoyjson.String("/boot/grub/grub.cfg")},
+			{Key: "new", Value: ventoyjson.String(a11y.Dir + "/x-1-grub.cfg")},
+		}}}}})
+		return nil
+	}); err != nil {
 		t.Fatal(err)
 	}
 

@@ -16,11 +16,11 @@ func TestBuiltinComplete(t *testing.T) {
 		t.Fatalf("idiomas: %s", got)
 	}
 	es := c.Get("es")
-	// Cada idioma tiene exactamente los mensajes del español, voz y locale.
+	// Cada idioma tiene exactamente los mensajes del español y voz.
 	for _, code := range c.Codes() {
 		l := c.Get(code)
-		if l.Code != code || l.Voice == "" || l.Locale == "" || l.Name == "" {
-			t.Errorf("%s: faltan code, name, voice o locale", code)
+		if l.Code != code || l.Voice == "" || l.Name == "" {
+			t.Errorf("%s: faltan code, name o voice", code)
 		}
 		for k := range es.Messages {
 			if l.Messages[k] == "" {

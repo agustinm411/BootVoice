@@ -196,60 +196,17 @@ equipo y enviar ese informe.
 - Elección aceptada: tres tonos que suben.
 - Error: un tono grave y largo.
 
-## El sistema elegido arranca con voz
+## Lector de pantalla del sistema elegido
 
-Si Bootvoice reconoce la imagen, la arranca en su modo con voz, sin tocar
-el menú de la imagen. Al leer la lista lo anuncia: "1 de 3, Arch Linux,
-arranca con voz".
+Bootvoice arranca la imagen tal como es, sin cambiar sus menús. El lector de
+pantalla del sistema elegido se activa como lo indique ese sistema. Algunos
+atajos comunes:
 
-- Arch Linux: entrada "with speech" (espeakup).
-- Debian, instalador (netinst o DVD): "Install with speech synthesis".
-- Ubuntu escritorio 24.04, Linux Mint (Cinnamon) y Debian live (GNOME):
-  lector de pantalla Orca, en el idioma de Bootvoice.
-
-Para otras imágenes conocidas, Bootvoice dice el atajo antes de arrancar:
-
-- Fedora Workstation: "Para activar el lector de pantalla, pulse Súper, Alt y S".
-- Windows: "Para activar el Narrador, pulse Control, Windows y Enter".
-- openSUSE (instalador Agama): "Atención: esta imagen puede no tener lector de pantalla".
-
-Solo se cambia ese arranque. Las entradas que Bootvoice añade a `ventoy.json`
-se quitan la próxima vez que arranca Bootvoice. Desde el menú normal de
-Ventoy las imágenes arrancan como siempre.
-
-Si `ventoy.json` ya tiene `conf_replace` o `injection` propios para esa
-imagen, Bootvoice no los toca y la imagen arranca como está.
-
-Para desactivarlo: `"target_accessibility": false` en `bootvoice.json`.
-
-### Reglas
-
-Cada distribución tiene una regla en JSON (`internal/a11y/rules/`). Se pueden
-añadir o corregir sin recompilar, en la carpeta `/bootvoice/a11y/rules/` de la
-memoria. Una regla con el mismo `id` reemplaza a la incluida.
-
-Una regla tiene:
-
-- `match`: cómo reconocer la imagen. `exists` (archivos que deben estar),
-  `absent` (que no deben estar), `contains` (archivo y texto).
-- `replace`: archivos de la imagen a cambiar (plugin `conf_replace` de
-  Ventoy, como máximo 2 por modo). Cada uno con `modes` (`legacy`, `uefi`,
-  vacío: ambos), `file`, `img` (1 para cambiarlo también dentro de la imagen
-  EFI) y `edits`:
-  - `find` y `replace`: expresión regular de Go; `count` limita los cambios.
-  - `require`: expresión que debe estar.
-  - `prepend`, `append`: texto al principio o al final.
-  - Se puede usar `{locale}` (por ejemplo `es_ES.UTF-8`) y `{lang}`.
-- `inject`: archivos que se añaden al initramfs (plugin `injection`).
-- `hint`: mensaje con el atajo, si la imagen no tiene modo con voz automático.
-
-Si un cambio no encuentra lo que busca, la imagen arranca como está.
-
-Para ver qué regla reconoce cada imagen:
-
-```bash
-out/bootvoice a11y -target /media/VENTOY -mode uefi /iso/mi-imagen.iso
-```
+- Windows (instalación y escritorio): Control, Windows y Enter activa el
+  Narrador.
+- Ubuntu, Fedora y otros escritorios GNOME: Súper, Alt y S activa Orca.
+- Debian, instalador: en el menú de arranque, la tecla S y Enter elige la
+  instalación con síntesis de voz.
 
 ## Configuración
 
@@ -263,7 +220,6 @@ Los cambios hechos con el teclado (idioma, velocidad, volumen) se guardan ahí.
     "rate": 160,
     "volume": 80,
     "idle_repeat_seconds": 30,
-    "target_accessibility": true,
     "local_disk_entry": true,
     "remember_last": true,
     "aliases": {
@@ -278,7 +234,6 @@ Los cambios hechos con el teclado (idioma, velocidad, volumen) se guardan ahí.
 - `volume`: volumen, de 10 a 100.
 - `idle_repeat_seconds`: segundos sin teclas antes de repetir las instrucciones.
   0 desactiva la repetición.
-- `target_accessibility`: arrancar la imagen elegida en su modo con voz.
 - `local_disk_entry`: mostrar la entrada "Disco interno del equipo".
 - `remember_last`: empezar la lista en la última imagen elegida (Bootvoice
   la guarda en `last_image`).
@@ -333,9 +288,6 @@ Cada archivo tiene:
 - En portátiles con sonido ASoC (Intel SOF, SoundWire) aplica el perfil UCM
   de la tarjeta con `alsaucm` (altavoces si los hay, si no auriculares) y usa
   la salida que indica el perfil.
-- Para el arranque con voz, el selector lee la ISO (ISO9660, sin montarla),
-  genera copias modificadas de sus menús en `/bootvoice/a11y/` y añade
-  entradas `conf_replace` / `injection` a `ventoy.json` solo para esa imagen.
 
 Más detalles: [docs/fase0-informe.md](docs/fase0-informe.md) y
 [docs/fase2a-informe.md](docs/fase2a-informe.md).
@@ -396,9 +348,6 @@ publicarlo. `bootvoice version` muestra la versión, que también aparece en
   `sudo tests/e2e/secureboot_qemu.sh out`
 - Instalador de Windows con Wine (instalar, quitar, Ventoy2Disk falso):
   `tests/wine/wine_test.sh out`
-- Arranque con voz en ISOs reales (Arch, Debian, Ubuntu, Mint, Debian live,
-  Fedora; hay que descargarlas; `ISOS="..."` elige cuáles):
-  `sudo tests/e2e/a11y_qemu.sh DIR_ISOS uefi out`
 
 ## Limitaciones conocidas
 
@@ -421,11 +370,6 @@ publicarlo. `bootvoice version` muestra la versión, que también aparece en
 - Los instaladores que reinician varias veces (Windows) vuelven a Bootvoice en
   el segundo arranque, igual que Ventoy vuelve a su menú. Para seguir con el
   sistema instalado, elija "Disco interno del equipo".
-- Arranque con voz: probado con Arch 2026.12, Debian 13.8 netinst,
-  Ubuntu 24.04.5 escritorio, Linux Mint 27 Cinnamon y Debian live 13.8 GNOME.
-  Otras versiones pueden necesitar cambios en las reglas. En Mint, Cinnamon
-  con Orca lee menos que GNOME. En Fedora 45, Orca habla al inicio pero deja
-  de responder (en estudio): Bootvoice solo da el atajo.
 
 ## Licencia
 

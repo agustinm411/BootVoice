@@ -2,12 +2,7 @@
     "code": "pt",
     "name": "Português",
     "voice": "pt-br",
-    "locale": "pt_BR.UTF-8",
     "messages": {
-        "with_speech": "inicia com voz",
-        "hint_gnome_orca": "Para ativar o leitor de tela, pressione Super, Alt e S.",
-        "hint_narrator": "Para ativar o Narrador, pressione Control, Windows e Enter.",
-        "hint_no_reader": "Atenção: esta imagem pode não ter leitor de tela.",
         "local_disk": "Disco interno do computador",
         "oneshot_failed": "Atenção: não foi possível iniciar a imagem escolhida, porque a inicialização não consegue gravar neste pendrive. Formate a partição do pendrive com exFAT, o formato normal do Ventoy.",
         "welcome": "Bootvoice, seletor falado de imagens.",

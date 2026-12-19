@@ -2,12 +2,7 @@
     "code": "en",
     "name": "English",
     "voice": "en-us",
-    "locale": "en_US.UTF-8",
     "messages": {
-        "with_speech": "starts with speech",
-        "hint_gnome_orca": "To turn on the screen reader, press Super, Alt and S.",
-        "hint_narrator": "To turn on Narrator, press Control, Windows and Enter.",
-        "hint_no_reader": "Warning: this image may not have a screen reader.",
         "local_disk": "Internal disk of this computer",
         "oneshot_failed": "Warning: the chosen image could not be started, because the boot loader cannot write to this drive. Format the drive's partition with exFAT, Ventoy's usual format.",
         "welcome": "Bootvoice, spoken image selector.",

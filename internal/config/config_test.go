@@ -54,23 +54,13 @@ func TestSavePreservesUnknown(t *testing.T) {
 	}
 }
 
-func TestTargetAccessibility(t *testing.T) {
+func TestDropsTargetAccessibility(t *testing.T) {
 	p := filepath.Join(t.TempDir(), "bootvoice.json")
-	if c, _ := Load(p); !c.TargetAccessibility {
-		t.Error("debe estar activado por defecto")
-	}
-	os.WriteFile(p, []byte(`{"rate":100}`), 0o644)
-	if c, _ := Load(p); !c.TargetAccessibility {
-		t.Error("si falta la clave, debe quedar activado")
-	}
-	os.WriteFile(p, []byte(`{"target_accessibility":false}`), 0o644)
+	os.WriteFile(p, []byte(`{"target_accessibility":false,"rate":100}`), 0o644)
 	c, _ := Load(p)
-	if c.TargetAccessibility {
-		t.Fatal("no se leyó false")
-	}
 	Save(p, c)
-	if c, _ := Load(p); c.TargetAccessibility {
-		t.Error("no se guardó false")
+	if b, _ := os.ReadFile(p); strings.Contains(string(b), "target_accessibility") {
+		t.Error(string(b))
 	}
 }
 
