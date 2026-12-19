@@ -28,14 +28,14 @@ stage() {
     mkdir -p "$D/docs"
     cp "$OUT/bootvoice.iso" "$OUT/ventoy_grub.cfg" "$OUT/BUILDINFO" "$D/"
     cp "$REPO/README.md" "$REPO/README.en.md" "$REPO/LICENSE" "$REPO/CHANGELOG.md" "$REPO/CHANGELOG.en.md" "$D/"
-    cp "$REPO/docs/prueba-hardware.md" "$REPO/docs/secure-boot.md" "$D/docs/"
+    cp "$REPO"/docs/prueba-hardware{,.en}.md "$REPO"/docs/secure-boot{,.en}.md "$D/docs/"
     case $1 in
     linux)
         cp "$OUT/bootvoice" "$D/"
         cp "$REPO/scripts/install.sh" "$D/install.sh" ;;
     windows)
         cp "$OUT/bootvoice.exe" "$D/"
-        cp "$REPO/docs/prueba-windows.md" "$D/docs/" ;;
+        cp "$REPO"/docs/prueba-windows{,.en}.md "$D/docs/" ;;
     esac
     find "$D" -type f -exec chmod 0644 {} +
     [ "$1" = linux ] && chmod 0755 "$D/bootvoice" "$D/install.sh"

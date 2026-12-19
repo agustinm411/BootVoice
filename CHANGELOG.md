@@ -3,6 +3,17 @@
 Formato: una sección por versión, la más nueva arriba. Las notas de cada
 publicación salen de aquí (`scripts/release-notes.sh`).
 
+## 0.0.1
+
+Primera versión. Incluye todo lo de 0.0.1-rc.1 y además:
+
+- Portugués de Brasil y francés. La tecla L recorre los idiomas en orden
+  alfabético.
+- La lista empieza en la última imagen elegida (`remember_last`, activado por
+  defecto). Inicio lleva a la primera.
+- Guías en inglés: prueba en equipos reales, Secure Boot y el instalador de
+  Windows.
+
 ## 0.0.1-rc.1
 
 Primera versión publicada (candidata).
