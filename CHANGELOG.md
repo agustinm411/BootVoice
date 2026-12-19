@@ -15,7 +15,8 @@ Primera versión publicada.
 - Español (por defecto) e inglés; traducciones en JSON.
 - Pitidos del altavoz interno si no hay tarjeta de sonido.
 - El sistema elegido arranca con voz cuando se conoce cómo: Arch, Debian
-  (instalador) y Ubuntu escritorio; avisos para Fedora y Windows.
+  (instalador), Ubuntu escritorio, Linux Mint y Debian live; avisos para
+  Fedora, Windows y openSUSE (Agama).
 - Sonido de portátiles modernos (Intel SOF, SoundWire, perfiles UCM) y
   registro de diagnóstico `bootvoice/diag.log`.
 - Entrada "Disco interno del equipo".

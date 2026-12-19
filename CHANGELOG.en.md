@@ -15,7 +15,8 @@ First published version.
 - Spanish (default) and English; translations in JSON.
 - PC speaker beeps when there is no sound card.
 - The chosen system boots with speech when the way is known: Arch, Debian
-  (installer) and Ubuntu desktop; hints for Fedora and Windows.
+  (installer), Ubuntu desktop, Linux Mint and Debian live; hints for
+  Fedora, Windows and openSUSE (Agama).
 - Sound on modern laptops (Intel SOF, SoundWire, UCM profiles) and a
   diagnostic log `bootvoice/diag.log`.
 - "Internal disk of this computer" entry.

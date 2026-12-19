@@ -187,11 +187,14 @@ arranca con voz".
 | Arch Linux | entrada "with speech" (espeakup) |
 | Debian, instalador (netinst o DVD) | "Install with speech synthesis" |
 | Ubuntu escritorio 24.04 | lector de pantalla Orca, en el idioma de Bootvoice |
+| Linux Mint (Cinnamon) | lector de pantalla Orca, en el idioma de Bootvoice |
+| Debian live (GNOME) | lector de pantalla Orca, en el idioma de Bootvoice |
 
 Para otras imágenes conocidas, Bootvoice dice el atajo antes de arrancar:
 
 - Fedora Workstation: "Para activar el lector de pantalla, pulse Súper, Alt y S".
 - Windows: "Para activar el Narrador, pulse Control, Windows y Enter".
+- openSUSE (instalador Agama): "Atención: esta imagen puede no tener lector de pantalla".
 
 Solo se cambia ese arranque. Las entradas que Bootvoice añade a `ventoy.json`
 se quitan la próxima vez que arranca Bootvoice. Desde el menú normal de
@@ -370,7 +373,8 @@ publicarlo. `bootvoice version` muestra la versión, que también aparece en
   `sudo tests/e2e/secureboot_qemu.sh out`
 - Instalador de Windows con Wine (instalar, quitar, Ventoy2Disk falso):
   `tests/wine/wine_test.sh out`
-- Arranque con voz en ISOs reales (Arch, Debian, Ubuntu; hay que descargarlas):
+- Arranque con voz en ISOs reales (Arch, Debian, Ubuntu, Mint, Debian live,
+  Fedora; hay que descargarlas; `ISOS="..."` elige cuáles):
   `sudo tests/e2e/a11y_qemu.sh DIR_ISOS uefi out`
 
 ## Limitaciones conocidas
@@ -390,8 +394,10 @@ publicarlo. `bootvoice version` muestra la versión, que también aparece en
   el segundo arranque, igual que Ventoy vuelve a su menú. Para seguir con el
   sistema instalado, elija "Disco interno del equipo".
 
-- Arranque con voz: probado con Arch 2026.12, Debian 13.8 netinst y
-  Ubuntu 24.04.5 escritorio. Otras versiones pueden necesitar cambios en las reglas.
+- Arranque con voz: probado con Arch 2026.12, Debian 13.8 netinst,
+  Ubuntu 24.04.5 escritorio, Linux Mint 27 Cinnamon y Debian live 13.8 GNOME.
+  Otras versiones pueden necesitar cambios en las reglas. En Mint, Cinnamon
+  con Orca lee menos que GNOME.
 
 ## Licencia
 
