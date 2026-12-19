@@ -11,8 +11,7 @@
             "edits": [
                 {"require": "menuentry \"Start Fedora-Workstation-Live\""},
                 {"find": "(?m)^set default=.*$", "replace": "set default=\"0\"", "count": 1},
-                {"find": "(?m)^set timeout=.*$", "replace": "set timeout=2", "count": 1},
-                {"find": "quiet rhgb  root=live", "replace": "console=tty0 console=ttyS0,115200 rhgb  root=live", "count": 1}
+                {"find": "(?m)^set timeout=.*$", "replace": "set timeout=2", "count": 1}
             ]
         }
     ],

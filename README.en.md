@@ -182,11 +182,14 @@ Linux, starts with speech".
 | Arch Linux | "with speech" entry (espeakup) |
 | Debian installer (netinst or DVD) | "Install with speech synthesis" |
 | Ubuntu desktop 24.04 | Orca screen reader, in Bootvoice's language |
+| Linux Mint (Cinnamon) | Orca screen reader, in Bootvoice's language |
+| Debian live (GNOME) | Orca screen reader, in Bootvoice's language |
 
 For other known images, Bootvoice says the shortcut before booting:
 
 - Fedora Workstation: "To turn on the screen reader, press Super, Alt and S".
 - Windows: "To turn on Narrator, press Control, Windows and Enter".
+- openSUSE (Agama installer): "Warning: this image may not have a screen reader".
 
 Only that boot changes. The entries Bootvoice adds to `ventoy.json` are
 removed the next time Bootvoice starts. From the normal Ventoy menu, images
@@ -364,7 +367,8 @@ appears in `bootvoice/diag.log`.
   `sudo tests/e2e/secureboot_qemu.sh out`
 - Windows installer under Wine (install, remove, fake Ventoy2Disk):
   `tests/wine/wine_test.sh out`
-- Speech in real ISOs (Arch, Debian, Ubuntu; download them first):
+- Speech in real ISOs (Arch, Debian, Ubuntu, Mint, Debian live, Fedora;
+  download them first; `ISOS="..."` picks which):
   `sudo tests/e2e/a11y_qemu.sh ISO_DIR uefi out`
 
 ## Known limitations
@@ -383,8 +387,10 @@ appears in `bootvoice/diag.log`.
   the second boot, just as Ventoy returns to its menu. To continue with the
   installed system, choose "Internal disk of this computer".
 
-- Speech in the chosen system: tested with Arch 2026.12, Debian 13.8 netinst
-  and Ubuntu 24.04.5 desktop. Other versions may need rule changes.
+- Speech in the chosen system: tested with Arch 2026.12, Debian 13.8 netinst,
+  Ubuntu 24.04.5 desktop, Linux Mint 27 Cinnamon and Debian live 13.8 GNOME.
+  Other versions may need rule changes. On Mint, Cinnamon with Orca reads less
+  than GNOME.
 
 ## License
 
