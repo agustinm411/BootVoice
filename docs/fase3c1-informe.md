@@ -6,7 +6,7 @@ voz", la ISO arranca y se mide el sonido durante 15 minutos, pulsando Tab cada
 minuto. Se exigen 10 s de voz. "Base" es la ISO sin Bootvoice ni reglas.
 
 Reglas prototipo en `tests/a11y-proto/rules` (se copian a la memoria en
-`/bootvoice/a11y/rules`). Run final: 50470411635 (commit c2b2b7d).
+`/bootvoice/a11y/rules`). Run final: 50470411635 (commit 264f15e).
 
 ## Matriz
 
