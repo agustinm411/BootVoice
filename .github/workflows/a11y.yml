@@ -46,6 +46,7 @@ jobs:
             out/bootvoice.iso
             out/ventoy_grub.cfg
             out/bootvoice
+            out/bootvoice.exe
             out/SHA256SUMS
             out/VERSION
           retention-days: 7
