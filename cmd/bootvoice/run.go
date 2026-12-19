@@ -153,6 +153,9 @@ func cmdRun(args []string) error {
 	if err != nil {
 		log.Printf("bootvoice.json inválido, se usan valores por defecto: %v", err)
 	}
+	if cfg.HDMIAudio {
+		eng.SetExtra(audio.HDMIOutputs)
+	}
 	if c, err := i18n.Load(filepath.Join(*root, "bootvoice", "lang")); err == nil {
 		cat = c
 	}
@@ -244,6 +247,7 @@ func cmdRun(args []string) error {
 		return nil
 	}
 	restore()
+	diag.write() // otra vez: algunos controladores (HDMI) aparecen tarde
 	bootNext(log.Printf)
 	log.Printf("reiniciando")
 	return system.Reboot(mounted)

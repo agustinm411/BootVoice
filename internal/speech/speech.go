@@ -4,6 +4,7 @@ package speech
 
 import (
 	"encoding/binary"
+	"io"
 	"math"
 	"os"
 	"os/exec"
@@ -21,7 +22,8 @@ type Engine struct {
 	voice    string
 	rate     int
 	volume   int
-	device   string // dispositivo ALSA, vacío = sin audio
+	device   string          // dispositivo ALSA, vacío = sin audio
+	extra    func() []string // salidas adicionales (HDMI con monitor), puede ser nil
 	vol      func(int)
 	beep     *Beeper
 	cur      *utterance
@@ -31,6 +33,7 @@ type Engine struct {
 
 type utterance struct {
 	espeak, aplay *exec.Cmd
+	extras        []*exec.Cmd
 	done          chan struct{}
 	killed        bool
 }
@@ -38,7 +41,7 @@ type utterance struct {
 // New crea el motor. device es el dispositivo ALSA ("" si no hay tarjeta);
 // setVolume regula el mezclador (puede ser nil).
 func New(device string, setVolume func(int), beep *Beeper) *Engine {
-	return &Engine{device: device, vol: setVolume, beep: beep, rate: 160, voice: "es-419",
+	return &Engine{device: device, vol: setVolume, beep: beep, rate: 160, volume: 80, voice: "es-419",
 		Log: func(string, ...any) {}}
 }
 
@@ -51,6 +54,28 @@ func (e *Engine) SetDevice(device string, setVolume func(int)) {
 	if setVolume != nil && vol > 0 {
 		setVolume(vol)
 	}
+}
+
+// SetExtra fija la función que da las salidas adicionales (por ejemplo HDMI
+// con un monitor conectado). Se consulta en cada frase: los monitores pueden
+// aparecer tarde. Esas salidas no tienen mezclador: el volumen se aplica a
+// las muestras.
+func (e *Engine) SetExtra(f func() []string) { e.mu.Lock(); e.extra = f; e.mu.Unlock() }
+
+func (e *Engine) extraDevices() []string {
+	e.mu.Lock()
+	f, dev := e.extra, e.device
+	e.mu.Unlock()
+	if f == nil {
+		return nil
+	}
+	var out []string
+	for _, d := range f() {
+		if d != dev {
+			out = append(out, d)
+		}
+	}
+	return out
 }
 
 func (e *Engine) SetVoice(v string) { e.mu.Lock(); e.voice = v; e.mu.Unlock() }
@@ -80,33 +105,60 @@ func (e *Engine) Say(text string, cue selector.Cue) {
 		e.beep.Cue(cue)
 		return
 	}
+	extras := e.extraDevices()
 	e.mu.Lock()
 	es := exec.Command("espeak-ng", "-v", e.voice, "-s", strconv.Itoa(e.rate), "--stdout", text)
 	ap := exec.Command("aplay", "-q", "-D", e.device)
+	gain := e.volume
 	e.mu.Unlock()
 	pipe, err := es.StdoutPipe()
 	if err != nil {
 		e.fail(cue, err)
 		return
 	}
-	ap.Stdin = pipe
+	var xcmds []*exec.Cmd
+	var xins []io.WriteCloser
+	if len(extras) == 0 {
+		ap.Stdin = pipe
+	} else {
+		apIn, err := ap.StdinPipe()
+		if err != nil {
+			e.fail(cue, err)
+			return
+		}
+		for _, d := range extras {
+			x := exec.Command("aplay", "-q", "-D", d)
+			in, err := x.StdinPipe()
+			if err != nil || x.Start() != nil {
+				continue
+			}
+			xcmds = append(xcmds, x)
+			xins = append(xins, &gainWriter{w: in, gain: gain, skip: wavHeader})
+		}
+		go fanOut(pipe, apIn, xins)
+	}
 	if err := es.Start(); err != nil {
+		killAll(xcmds)
 		e.fail(cue, err)
 		return
 	}
 	if err := ap.Start(); err != nil {
 		es.Process.Kill()
 		es.Wait()
+		killAll(xcmds)
 		e.fail(cue, err)
 		return
 	}
-	u := &utterance{espeak: es, aplay: ap, done: make(chan struct{})}
+	u := &utterance{espeak: es, aplay: ap, extras: xcmds, done: make(chan struct{})}
 	e.mu.Lock()
 	e.cur = u
 	e.mu.Unlock()
 	go func() {
 		errE := es.Wait()
 		errA := ap.Wait()
+		for _, x := range xcmds {
+			x.Wait()
+		}
 		e.mu.Lock()
 		killed := u.killed
 		if e.cur == u {
@@ -153,6 +205,7 @@ func (e *Engine) Stop() {
 	if u.aplay.Process != nil {
 		u.aplay.Process.Signal(syscall.SIGKILL)
 	}
+	killAll(u.extras)
 	<-u.done
 }
 
@@ -189,7 +242,30 @@ func (e *Engine) Tone(freq float64, d time.Duration) error {
 		v := int16(0.5 * env * 32767 * math.Sin(2*math.Pi*freq*float64(i)/rate))
 		binary.LittleEndian.PutUint16(buf[2*i:], uint16(v))
 	}
-	cmd := exec.Command("aplay", "-q", "-D", e.device, "-t", "raw", "-f", "S16_LE", "-r", strconv.Itoa(rate), "-c", "1")
+	args := []string{"-q", "-t", "raw", "-f", "S16_LE", "-r", strconv.Itoa(rate), "-c", "1", "-D"}
+	e.mu.Lock()
+	dev, gain := e.device, e.volume
+	e.mu.Unlock()
+	var xcmds []*exec.Cmd
+	for _, d := range e.extraDevices() {
+		x := exec.Command("aplay", append(args, d)...)
+		in, err := x.StdinPipe()
+		if err != nil || x.Start() != nil {
+			continue
+		}
+		xcmds = append(xcmds, x)
+		go func() {
+			g := &gainWriter{w: in, gain: gain}
+			g.Write(buf)
+			g.Close()
+		}()
+	}
+	defer func() {
+		for _, x := range xcmds {
+			x.Wait()
+		}
+	}()
+	cmd := exec.Command("aplay", append(args, dev)...)
 	in, err := cmd.StdinPipe()
 	if err != nil {
 		return err
@@ -201,3 +277,80 @@ func (e *Engine) Tone(freq float64, d time.Duration) error {
 	in.Close()
 	return cmd.Wait()
 }
+
+// wavHeader es el tamaño de la cabecera WAV que escribe espeak-ng --stdout.
+const wavHeader = 44
+
+func killAll(cmds []*exec.Cmd) {
+	for _, c := range cmds {
+		if c.Process != nil {
+			c.Process.Signal(syscall.SIGKILL)
+		}
+	}
+}
+
+// fanOut copia la voz a la salida principal y a las adicionales. Una salida
+// adicional que falla se deja de lado; si falla la principal, se corta.
+func fanOut(r io.Reader, main io.WriteCloser, extras []io.WriteCloser) {
+	buf := make([]byte, 8192)
+	for {
+		n, err := r.Read(buf)
+		if n > 0 {
+			for i, x := range extras {
+				if x != nil {
+					if _, werr := x.Write(buf[:n]); werr != nil {
+						x.Close()
+						extras[i] = nil
+					}
+				}
+			}
+			if _, werr := main.Write(buf[:n]); werr != nil {
+				break
+			}
+		}
+		if err != nil {
+			break
+		}
+	}
+	main.Close()
+	for _, x := range extras {
+		if x != nil {
+			x.Close()
+		}
+	}
+}
+
+// gainWriter aplica un volumen (0–100) a muestras S16_LE, después de dejar
+// pasar skip bytes sin cambiar (la cabecera WAV).
+type gainWriter struct {
+	w     io.WriteCloser
+	gain  int
+	skip  int
+	carry []byte
+}
+
+func (g *gainWriter) Write(p []byte) (int, error) {
+	n := len(p)
+	if g.skip > 0 {
+		k := min(g.skip, len(p))
+		if _, err := g.w.Write(p[:k]); err != nil {
+			return 0, err
+		}
+		g.skip -= k
+		p = p[k:]
+	}
+	data := append(g.carry, p...)
+	even := len(data) &^ 1
+	out := make([]byte, even)
+	for i := 0; i < even; i += 2 {
+		v := int32(int16(binary.LittleEndian.Uint16(data[i:])))
+		binary.LittleEndian.PutUint16(out[i:], uint16(int16(v*int32(g.gain)/100)))
+	}
+	g.carry = append([]byte(nil), data[even:]...)
+	if _, err := g.w.Write(out); err != nil {
+		return 0, err
+	}
+	return n, nil
+}
+
+func (g *gainWriter) Close() error { return g.w.Close() }

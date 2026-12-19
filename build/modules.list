@@ -17,6 +17,9 @@ exfat
 ntfs3
 nls_iso8859-1
 nls_utf8
+# Video Intel (i915): sin él no aparece el sonido HDMI/DisplayPort de los
+# gráficos Intel. Los HDMI de AMD y NVIDIA usan snd-hda-intel sin más.
+i915
 # Audio
 pcspkr
 snd-hda-intel

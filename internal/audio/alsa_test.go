@@ -36,3 +36,30 @@ func TestFindPCMsPrefersNonHDMI(t *testing.T) {
 		t.Fatal(d.ALSA())
 	}
 }
+
+func TestHDMIMonitor(t *testing.T) {
+	r := t.TempDir()
+	Root = r
+	defer func() { Root = "/proc/asound" }()
+	write(t, r+"/cards", " 0 [PCH            ]: HDA-Intel - HDA Intel PCH\n")
+	write(t, r+"/card0/pcm3p/info", "name: HDMI 0\n")
+	write(t, r+"/card0/pcm7p/info", "name: HDMI 1\n")
+	write(t, r+"/card0/eld#2.0", "monitor_present\t\t0\neld_valid\t\t0\n")
+	if got := HDMIOutputs(); len(got) != 0 {
+		t.Fatal("sin monitor no debe haber salidas:", got)
+	}
+	write(t, r+"/card0/eld#2.1", "monitor_present\t\t1\neld_valid\t\t1\nmonitor_name\t\tDELL U2419H\n")
+	got := HDMIOutputs()
+	if len(got) != 2 || got[0] != "plughw:0,3" || got[1] != "plughw:0,7" {
+		t.Fatal(got)
+	}
+	// Solo HDMI: se elige la tarjeta con monitor.
+	write(t, r+"/cards", " 0 [PCH            ]: HDA-Intel - HDA Intel PCH\n 1 [NVidia         ]: HDA-Intel - HDA NVidia\n")
+	write(t, r+"/card1/pcm3p/info", "name: HDMI 0\n")
+	os.Remove(r + "/card0/eld#2.1")
+	write(t, r+"/card1/eld#0.0", "monitor_present\t\t1\neld_valid\t\t1\n")
+	pcms, _, _ := findPCMs()
+	if pcms[0].card != 1 {
+		t.Fatalf("%+v", pcms)
+	}
+}

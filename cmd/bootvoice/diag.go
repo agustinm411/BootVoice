@@ -69,8 +69,10 @@ func (d *diagLog) write() {
 	for _, l := range au {
 		b.WriteString(l + "\n")
 	}
-	sec("dispositivos PCI de sonido")
+	sec("dispositivos PCI de sonido y de video")
 	b.WriteString(pciAudio())
+	sec("HDMI / DisplayPort")
+	b.WriteString(hdmiInfo())
 	sec("/proc/asound/cards")
 	b.WriteString(readTrim("/proc/asound/cards") + "\n")
 	sec("/proc/asound/pcm")
@@ -108,7 +110,7 @@ func pciAudio() string {
 	devs, _ := filepath.Glob("/sys/bus/pci/devices/*")
 	for _, d := range devs {
 		class := readTrim(d + "/class")
-		if !strings.HasPrefix(class, "0x04") {
+		if !strings.HasPrefix(class, "0x04") && !strings.HasPrefix(class, "0x03") {
 			continue
 		}
 		drv := "(sin controlador)"
@@ -128,7 +130,7 @@ func pciAudio() string {
 func strip0x(s string) string { return strings.TrimPrefix(s, "0x") }
 
 // Líneas del núcleo que interesan: controladores de sonido y firmware.
-var reKernelAudio = regexp.MustCompile(`(?i)\b(snd[_-]|sof[-_ :]|firmware|sdw|soundwire|cs35l|cs42l|tas2|rt[17]\d\d|hda|asoc|audio|dsp|i2s)`)
+var reKernelAudio = regexp.MustCompile(`(?i)\b(snd[_-]|sof[-_ :]|firmware|i915|amdgpu|nouveau|drm|sdw|soundwire|cs35l|cs42l|tas2|rt[17]\d\d|hda|asoc|audio|dsp|i2s)`)
 
 func kernelAudioLines() string {
 	buf := make([]byte, 1<<20)
@@ -142,5 +144,30 @@ func kernelAudioLines() string {
 			b.WriteString(l + "\n")
 		}
 	}
+	return b.String()
+}
+
+// hdmiInfo resume los monitores que ven las tarjetas (archivos eld#*) y las
+// salidas HDMI por las que también se habla.
+func hdmiInfo() string {
+	var b strings.Builder
+	elds, _ := filepath.Glob("/proc/asound/card*/eld#*")
+	for _, f := range elds {
+		present, name := "0", ""
+		for _, l := range strings.Split(readTrim(f), "\n") {
+			k := strings.Fields(l)
+			if len(k) >= 2 && k[0] == "monitor_present" {
+				present = k[1]
+			}
+			if len(k) >= 2 && k[0] == "monitor_name" {
+				name = strings.Join(k[1:], " ")
+			}
+		}
+		fmt.Fprintf(&b, "%s: monitor=%s %s\n", strings.TrimPrefix(f, "/proc/asound/"), present, name)
+	}
+	if len(elds) == 0 {
+		b.WriteString("sin conectores HDMI de sonido\n")
+	}
+	fmt.Fprintf(&b, "salidas adicionales: %v\n", audio.HDMIOutputs())
 	return b.String()
 }
