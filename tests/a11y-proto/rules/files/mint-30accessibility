@@ -6,8 +6,11 @@ prereqs() { echo "$PREREQ"; }
 case $1 in prereqs) prereqs; exit 0 ;; esac
 . /scripts/casper-functions
 log_begin_msg "Bootvoice: lector de pantalla"
-printf '[org.gnome.desktop.a11y.applications]\nscreen-reader-enabled=true\n' \
-    > /root/usr/share/glib-2.0/schemas/90_bootvoice.gschema.override
+o=/root/usr/share/glib-2.0/schemas/90_bootvoice.gschema.override
+printf '[org.gnome.desktop.a11y.applications]\nscreen-reader-enabled=true\n' > $o
+# Cinnamon copia su propia clave sobre la de GNOME al iniciar la sesión.
+[ -f /root/usr/share/glib-2.0/schemas/org.cinnamon.desktop.a11y.applications.gschema.xml ] &&
+    printf '\n[org.cinnamon.desktop.a11y.applications]\nscreen-reader-enabled=true\n' >> $o
 chroot /root glib-compile-schemas /usr/share/glib-2.0/schemas
 # Orca puede abortar al iniciar si el sistema tarda (por ejemplo, en una
 # maquina lenta): durante 20 minutos, si no esta corriendo, se relanza (hasta
@@ -26,6 +29,9 @@ for i in $(seq 40); do
     gsettings set $k screen-reader-enabled false
     sleep 2
     gsettings set $k screen-reader-enabled true
+    # Si el escritorio no lanza Orca al cambiar la clave, se lanza aquí.
+    sleep 5
+    pgrep -f /usr/bin/orca >/dev/null || setsid orca --replace >/dev/null 2>&1 &
 done
 EOS
 chmod 755 /root/usr/local/bin/bootvoice-orca
