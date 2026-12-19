@@ -3,9 +3,12 @@
 Formato: una sección por versión, la más nueva arriba. Las notas de cada
 publicación salen de aquí (`scripts/release-notes.sh`).
 
-## 0.3.0
+## 0.0.1-rc.1
 
-Primera versión publicada.
+Primera versión publicada (candidata).
+
+Estado: probada en máquinas virtuales (QEMU) y con Wine. Todavía no se probó
+en equipos reales ni en Windows real; ver "Estado" en el README.
 
 - Selector hablado de imágenes para Ventoy: lista las ISO/IMG/VHD/EFI de la
   memoria, lee los nombres en voz alta y arranca la elegida una sola vez.

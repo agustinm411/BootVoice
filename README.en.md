@@ -19,6 +19,19 @@ Bootvoice adds a selector that speaks. When booting from the drive:
 
 Default language: Spanish. English is included, and more can be added.
 
+## Status
+
+Version 0.0.1, the first published one. Tested in virtual machines (QEMU,
+with BIOS, UEFI and Secure Boot), and the Windows installer with Wine. Not yet
+tested:
+
+- On real computers, especially sound on recent Intel laptops (SOF) and
+  enrolling the Secure Boot key.
+- The Windows installer on real Windows, with NVDA or Narrator.
+
+If you try it, reports are very welcome: the guide
+[docs/prueba-hardware.md](docs/prueba-hardware.md) (Spanish) explains how.
+
 ## Requirements
 
 - A USB drive with Ventoy (tested with Ventoy 1.1.19). On Windows, the
@@ -36,11 +49,11 @@ A console program, in Spanish or English depending on Windows, made to be
 used with NVDA or Narrator: short sentences, one per line, and answers with
 a number and Enter. Step-by-step guide (Spanish): `docs/prueba-windows.md`.
 
-1. Download `bootvoice-0.3.0-windows-x86_64.zip` from the project's Releases
+1. Download `bootvoice-0.0.1-windows-x86_64.zip` from the project's Releases
    page on GitHub and extract it ("Extract All").
 2. If the drive does not have Ventoy yet: download the Ventoy ZIP for Windows
    (github.com/ventoy/Ventoy/releases) and extract it inside the
-   `bootvoice-0.3.0` folder.
+   `bootvoice-0.0.1` folder.
 3. Open `bootvoice.exe`. Options:
    1. Install Bootvoice on a drive that already has Ventoy.
    2. Prepare a drive with Ventoy (erases the drive; asks you to type ERASE)
@@ -64,22 +77,22 @@ It also works from the command line:
 With the drive plugged in:
 
 1. Download the latest version's ZIP from the project's Releases page on
-   GitHub, for example `bootvoice-0.3.0-linux-x86_64.zip`, and its `.sha256` file.
+   GitHub, for example `bootvoice-0.0.1-linux-x86_64.zip`, and its `.sha256` file.
 2. Check and unzip:
 
 ```bash
-sha256sum -c bootvoice-0.3.0-linux-x86_64.zip.sha256
+sha256sum -c bootvoice-0.0.1-linux-x86_64.zip.sha256
 ```
 
 ```bash
-unzip bootvoice-0.3.0-linux-x86_64.zip
+unzip bootvoice-0.0.1-linux-x86_64.zip
 ```
 
 3. Find the drive's disk name, for example with `lsblk`.
 4. Go into the folder and run the installer:
 
 ```bash
-cd bootvoice-0.3.0
+cd bootvoice-0.0.1
 ```
 
 ```bash
@@ -103,8 +116,10 @@ You can also pass the folder where the drive is mounted instead of the disk.
 
 ### Uninstalling
 
+On Windows: option 3 in `bootvoice.exe`. On Linux, in the ZIP folder:
+
 ```bash
-sudo scripts/install.sh --uninstall /dev/sdX
+sudo ./install.sh --uninstall /dev/sdX
 ```
 
 Restores the previous Ventoy configuration. `bootvoice.json` is kept.
@@ -177,13 +192,10 @@ If Bootvoice recognizes the image, it boots it in its speech mode, without
 touching the image's menu. It says so when reading the list: "1 of 3, Arch
 Linux, starts with speech".
 
-| Image | What is turned on |
-|---|---|
-| Arch Linux | "with speech" entry (espeakup) |
-| Debian installer (netinst or DVD) | "Install with speech synthesis" |
-| Ubuntu desktop 24.04 | Orca screen reader, in Bootvoice's language |
-| Linux Mint (Cinnamon) | Orca screen reader, in Bootvoice's language |
-| Debian live (GNOME) | Orca screen reader, in Bootvoice's language |
+- Arch Linux: "with speech" entry (espeakup).
+- Debian installer (netinst or DVD): "Install with speech synthesis".
+- Ubuntu desktop 24.04, Linux Mint (Cinnamon) and Debian live (GNOME): Orca
+  screen reader, in Bootvoice's language.
 
 For other known images, Bootvoice says the shortcut before booting:
 
@@ -319,14 +331,16 @@ More details (in Spanish): [docs/fase0-informe.md](docs/fase0-informe.md) and
 On Ubuntu 24.04 (or a recent Debian):
 
 ```bash
-sudo apt install golang gcc curl zstd cpio kmod grub-common grub-pc-bin grub-efi-amd64-bin xorriso mtools dosfstools binutils faketime
+sudo apt install gcc curl zstd cpio kmod grub-common grub-pc-bin grub-efi-amd64-bin xorriso mtools dosfstools binutils faketime
 ```
+
+Go 1.24 or newer (go.dev/dl), with `go` in the `PATH`.
 
 ```bash
 scripts/build.sh
 ```
 
-Output goes to `out/`: `bootvoice.iso` (about 64 MB), `ventoy_grub.cfg`,
+Output goes to `out/`: `bootvoice.iso` (about 61 MB), `ventoy_grub.cfg`,
 `bootvoice` (Linux installer), `bootvoice.exe` (Windows installer) and
 `SHA256SUMS`.
 
@@ -345,7 +359,8 @@ On Ubuntu 24.04 the dependencies can be installed with
 
 1. Change the number in `VERSION` and add its section to `CHANGELOG.md` and
    `CHANGELOG.en.md`.
-2. Push a matching tag, for example `v0.3.0`.
+2. Push a matching tag, for example `v0.0.1`. A version with a hyphen
+   (`v0.0.1-rc.1`) is published as a release candidate (prerelease).
 3. The GitHub "Publicación" action runs the whole CI (tests, double build to
    check it is reproducible, QEMU tests), builds the ZIP with
    `scripts/package.sh` and creates the release with the notes from both
@@ -386,11 +401,11 @@ appears in `bootvoice/diag.log`.
 - Installers that restart several times (Windows) come back to Bootvoice on
   the second boot, just as Ventoy returns to its menu. To continue with the
   installed system, choose "Internal disk of this computer".
-
 - Speech in the chosen system: tested with Arch 2026.12, Debian 13.8 netinst,
   Ubuntu 24.04.5 desktop, Linux Mint 27 Cinnamon and Debian live 13.8 GNOME.
   Other versions may need rule changes. On Mint, Cinnamon with Orca reads less
-  than GNOME.
+  than GNOME. On Fedora 45, Orca speaks at first but then stops responding
+  (under study): Bootvoice only gives the shortcut.
 
 ## License
 

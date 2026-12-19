@@ -126,7 +126,8 @@ Recomiendo B, con C para ISOs sin regla, y una opción en
 
 ## Pruebas realizadas
 
-Script: `tests/fase2/a11y_proto.sh`. Crea un USB Ventoy 1.1.19 de 12 GB,
+Script: `tests/fase2/a11y_proto.sh` (quitado en la fase 4; lo reemplaza
+`tests/e2e/a11y_qemu.sh`). Creaba un USB Ventoy 1.1.19 de 12 GB,
 copia las ISOs, instala Bootvoice, genera los reemplazos desde las ISOs,
 pide el arranque one-shot de cada ISO y la arranca en QEMU (TCG, 4 GB,
 intel-hda). Mide los segundos con sonido en el WAV grabado y guarda

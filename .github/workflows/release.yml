@@ -73,6 +73,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           V: ${{ needs.package.outputs.version }}
         run: |
-          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" \
+          # Una versión con guion (por ejemplo 0.0.1-rc.1) es candidata.
+          pre=(); case $V in *-*) pre=(--prerelease) ;; esac
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" "${pre[@]}" \
             --title "Bootvoice $V" --notes-file dist/NOTAS.md \
             dist/bootvoice-*.zip dist/bootvoice-*.zip.sha256
