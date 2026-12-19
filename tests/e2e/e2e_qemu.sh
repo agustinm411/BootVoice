@@ -293,10 +293,11 @@ for mode in $MODES; do
     wait_exit 60
     n=$(getnext); [ -z "$n" ] && ok "[$mode] grubenv limpio tras el one-shot" || ko "[$mode] grubenv='$n'"
 
-    # Arranque 3: vuelve Bootvoice; Escape -> menú de Ventoy.
+    # Arranque 3: vuelve Bootvoice, en la última imagen elegida; Escape ->
+    # menú de Ventoy.
     qemu_start "$mode" "$mode-3"
-    if wait_for "$mode-3" "1 de 3, Alpha"; then ok "[$mode] volvió a Bootvoice"
-    else ko "[$mode] no volvió a Bootvoice"; fi
+    if wait_for "$mode-3" "decir: .*2 de 3, Beta"; then ok "[$mode] volvió a Bootvoice, en la última elegida (Beta)"
+    else ko "[$mode] no volvió a Bootvoice en Beta"; fi
     sleep 3
     mon "sendkey esc"
     wait_for "$mode-3" "pedido one-shot: VENTOY_MENU" 30 && ok "[$mode] Escape pide el menú de Ventoy" || ko "[$mode] Escape"
