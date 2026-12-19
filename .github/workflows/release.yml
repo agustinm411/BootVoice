@@ -6,14 +6,28 @@
 #      (scripts/release-notes.sh).
 #   3. Crea la publicación en GitHub con los ZIP y sus SHA-256.
 #
-# Ejecución manual (workflow_dispatch) en cualquier rama: hace los pasos 1 y 2
-# y deja los ZIP como artefacto, sin publicar. Sirve para probar.
+# Ejecución manual (workflow_dispatch, botón "Run workflow" en Actions):
+#   - Sin marcar "publicar": hace los pasos 1 y 2 y deja los ZIP como
+#     artefacto, sin publicar. Sirve para probar.
+#   - Marcando "publicar" y escribiendo la versión (igual al archivo VERSION):
+#     además crea la etiqueta vX.Y.Z en el commit elegido y publica. Es para
+#     quien no puede subir etiquetas. Si la etiqueta ya existe en otro commit,
+#     no hace nada.
 name: Publicación
 
 on:
   push:
     tags: ['v*']
   workflow_dispatch:
+    inputs:
+      publicar:
+        description: 'Publicar la versión (crea la etiqueta). Sin marcar, solo prueba.'
+        type: boolean
+        default: false
+      version:
+        description: 'Para publicar: la versión, igual al archivo VERSION (por ejemplo 0.0.1).'
+        type: string
+        default: ''
 
 permissions:
   contents: read
@@ -36,11 +50,18 @@ jobs:
           path: out
       - name: Versión
         id: version
+        env:
+          PUBLICAR: ${{ github.event_name == 'workflow_dispatch' && inputs.publicar }}
+          CONFIRMA: ${{ inputs.version }}
         run: |
           v=$(tr -d ' \n' < VERSION)
           [ "$(tr -d ' \n' < out/VERSION)" = "$v" ] || { echo "::error::out/VERSION no coincide con VERSION"; exit 1; }
           if [ "$GITHUB_REF_TYPE" = tag ] && [ "$GITHUB_REF_NAME" != "v$v" ]; then
             echo "::error::La etiqueta $GITHUB_REF_NAME no coincide con VERSION ($v)"
+            exit 1
+          fi
+          if [ "$PUBLICAR" = true ] && [ "$CONFIRMA" != "$v" ]; then
+            echo "::error::Para publicar, escriba la versión $v (se escribió \"$CONFIRMA\")"
             exit 1
           fi
           echo "version=$v" >> "$GITHUB_OUTPUT"
@@ -57,7 +78,7 @@ jobs:
           retention-days: 30
 
   publish:
-    if: github.ref_type == 'tag'
+    if: github.ref_type == 'tag' || (github.event_name == 'workflow_dispatch' && inputs.publicar)
     needs: package
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -75,6 +96,15 @@ jobs:
         run: |
           # Una versión con guion (por ejemplo 0.0.1-rc.1) es candidata.
           pre=(); case $V in *-*) pre=(--prerelease) ;; esac
-          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" "${pre[@]}" \
+          TAG=v$V
+          if [ "$GITHUB_REF_TYPE" != tag ]; then
+            # Publicación manual: la etiqueta se crea en este commit. Si ya
+            # existe, tiene que apuntar a este mismo commit.
+            if old=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG" --jq .object.sha 2>/dev/null); then
+              [ "$old" = "$GITHUB_SHA" ] || { echo "::error::La etiqueta $TAG ya existe en otro commit ($old)"; exit 1; }
+            fi
+            pre+=(--target "$GITHUB_SHA")
+          fi
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" "${pre[@]}" \
             --title "Bootvoice $V" --notes-file dist/NOTAS.md \
             dist/bootvoice-*.zip dist/bootvoice-*.zip.sha256
