@@ -90,6 +90,14 @@ func New(cat *i18n.Catalog, cfg config.Config, imgs []images.Image, ventoyAliase
 	if cfg.LocalDisk {
 		s.imgs = append(append([]images.Image(nil), imgs...), images.Image{Path: LocalDisk})
 	}
+	if cfg.RememberLast && cfg.LastImage != "" {
+		for i, img := range s.imgs {
+			if img.Path == cfg.LastImage {
+				s.cur = i
+				break
+			}
+		}
+	}
 	s.setLang(cat.Get(cfg.Language))
 	out.SetRate(cfg.Rate)
 	out.SetVolume(cfg.Volume)
@@ -312,6 +320,11 @@ func (s *Selector) handleConfirm(k keys.Key) {
 	case keys.Enter:
 		img := s.imgs[s.cur]
 		s.say(strings.TrimSpace(s.t("booting", "name", img.Name)+" "+s.hint(s.cur)), Cue{Kind: CueOK})
+		if s.cfg.RememberLast && s.cfg.LastImage != img.Path {
+			// Antes del pedido de arranque: después se reinicia.
+			s.cfg.LastImage = img.Path
+			s.act.SaveConfig(s.cfg)
+		}
 		if err := s.act.Boot(img.Path); err != nil {
 			s.confirm = false
 			s.say(s.t("save_error"), Cue{Kind: CueError})

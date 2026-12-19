@@ -151,6 +151,9 @@ escritorio, 64 bits".
 
 Si no se pulsa ninguna tecla durante 30 segundos, se repiten las instrucciones.
 
+La lista empieza en la última imagen elegida: tras reiniciar un instalador,
+basta con Enter para volver a él. Inicio lleva a la primera.
+
 Nota: con Bloq Mayús activado, H, L y R saltan a imágenes en lugar de ser
 órdenes. F1 siempre es la ayuda.
 
@@ -262,6 +265,7 @@ Los cambios hechos con el teclado (idioma, velocidad, volumen) se guardan ahí.
     "idle_repeat_seconds": 30,
     "target_accessibility": true,
     "local_disk_entry": true,
+    "remember_last": true,
     "aliases": {
         "/iso/Win11_24H2_Spanish_x64.iso": "Windows 11 para reinstalar"
     }
@@ -276,6 +280,8 @@ Los cambios hechos con el teclado (idioma, velocidad, volumen) se guardan ahí.
   0 desactiva la repetición.
 - `target_accessibility`: arrancar la imagen elegida en su modo con voz.
 - `local_disk_entry`: mostrar la entrada "Disco interno del equipo".
+- `remember_last`: empezar la lista en la última imagen elegida (Bootvoice
+  la guarda en `last_image`).
 - `aliases`: nombre que se leerá para cada imagen.
 
 Bootvoice también usa los alias de `menu_alias` de `ventoy.json`.

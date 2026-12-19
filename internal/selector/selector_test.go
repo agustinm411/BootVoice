@@ -333,3 +333,52 @@ func TestNotice(t *testing.T) {
 		t.Fatal(out.said[0])
 	}
 }
+
+func TestRememberLast(t *testing.T) {
+	paths := []string{"/iso/a.iso", "/iso/b.iso", "/iso/c.iso"}
+	c := config.Default()
+	c.LocalDisk = false
+	c.LastImage = "/iso/b.iso"
+	s, out, act := setupCfg(t, c, paths...)
+	s.Start()
+	if !strings.HasSuffix(out.last(), "2 de 3, B") {
+		t.Fatal(out.last())
+	}
+	// Elegir otra: se guarda antes del pedido de arranque.
+	s.Handle(ck(keys.Down))
+	s.Handle(ck(keys.Enter))
+	s.Handle(ck(keys.Enter))
+	if act.booted != "/iso/c.iso" || len(act.saved) != 1 || act.saved[0].LastImage != "/iso/c.iso" {
+		t.Fatalf("%q %+v", act.booted, act.saved)
+	}
+
+	// La misma de antes: no hace falta guardar.
+	s, _, act = setupCfg(t, c, paths...)
+	s.Start()
+	s.Handle(ck(keys.Enter))
+	s.Handle(ck(keys.Enter))
+	if act.booted != "/iso/b.iso" || len(act.saved) != 0 {
+		t.Fatalf("%q %+v", act.booted, act.saved)
+	}
+
+	// Una imagen que ya no está: empieza por la primera.
+	c.LastImage = "/iso/borrada.iso"
+	s, out, _ = setupCfg(t, c, paths...)
+	s.Start()
+	if !strings.HasSuffix(out.last(), "1 de 3, A") {
+		t.Fatal(out.last())
+	}
+
+	// Desactivado: empieza por la primera y no guarda.
+	c.RememberLast, c.LastImage = false, "/iso/b.iso"
+	s, out, act = setupCfg(t, c, paths...)
+	s.Start()
+	if !strings.HasSuffix(out.last(), "1 de 3, A") {
+		t.Fatal(out.last())
+	}
+	s.Handle(ck(keys.Enter))
+	s.Handle(ck(keys.Enter))
+	if act.booted != "/iso/a.iso" || len(act.saved) != 0 {
+		t.Fatalf("%q %+v", act.booted, act.saved)
+	}
+}

@@ -73,3 +73,27 @@ func TestTargetAccessibility(t *testing.T) {
 		t.Error("no se guardó false")
 	}
 }
+
+func TestRememberLast(t *testing.T) {
+	p := filepath.Join(t.TempDir(), "bootvoice.json")
+	os.WriteFile(p, []byte(`{"rate":100}`), 0o644)
+	c, _ := Load(p)
+	if !c.RememberLast || c.LastImage != "" {
+		t.Fatalf("por defecto: %+v", c)
+	}
+	Save(p, c)
+	if b, _ := os.ReadFile(p); strings.Contains(string(b), "last_image") {
+		t.Error("no debe escribir last_image vacío")
+	}
+	c.LastImage = "/iso/ubuntu.iso"
+	Save(p, c)
+	c, _ = Load(p)
+	if c.LastImage != "/iso/ubuntu.iso" || !c.RememberLast {
+		t.Fatalf("%+v", c)
+	}
+	c.RememberLast = false
+	Save(p, c)
+	if c, _ := Load(p); c.RememberLast {
+		t.Error("no se guardó false")
+	}
+}

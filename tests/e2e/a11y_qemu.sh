@@ -159,8 +159,10 @@ for n in $LIST; do
         ko "[$n] Bootvoice no listó la ISO"; stop; continue
     fi
     pos=$(grep -a "\[/iso/$n.iso\]" "$W/$n-1.log" | head -1 | sed 's/.*BOOTVOICE: \([0-9]*\)\..*/\1/')
-    wait_for "$n-1" "decir: .*1 de " 60 || ko "[$n] sin anuncio inicial"
+    wait_for "$n-1" "decir: .*[0-9] de [0-9]" 60 || ko "[$n] sin anuncio inicial"
     sleep 3
+    # La lista puede empezar en la última imagen elegida: ir al principio.
+    mon "sendkey home"; sleep 2
     for ((i = 1; i < pos; i++)); do mon "sendkey down"; sleep 2; done
     wait_for "$n-1" "decir: .*$pos de [0-9]*, .*arranca con voz" 30 \
         && ok "[$n] anuncia 'arranca con voz'" || ko "[$n] no anuncia 'arranca con voz'"
@@ -204,7 +206,7 @@ for n in $LIST; do
     # Arranque 3: vuelve Bootvoice y limpia.
     qemu_start "$n-3"
     wait_for "$n-3" "a11y: entradas anteriores quitadas" 300 && ok "[$n] Bootvoice quitó las entradas" || ko "[$n] no quitó las entradas"
-    wait_for "$n-3" "decir: .*1 de " 60
+    wait_for "$n-3" "decir: .*[0-9] de [0-9]" 60
     stop
     mountp1
     json_same "$W/mnt/ventoy/ventoy.json" "$W/ventoy.installed.json" \

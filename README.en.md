@@ -148,6 +148,9 @@ desktop, 64 bit".
 
 If no key is pressed for 30 seconds, the instructions are repeated.
 
+The list starts at the last chosen image: after an installer restarts, Enter
+is enough to go back to it. Home goes to the first one.
+
 Note: with Caps Lock on, H, L and R jump to images instead of being commands.
 F1 is always help.
 
@@ -256,6 +259,7 @@ Changes made with the keyboard (language, rate, volume) are saved there.
     "idle_repeat_seconds": 30,
     "target_accessibility": true,
     "local_disk_entry": true,
+    "remember_last": true,
     "aliases": {
         "/iso/Win11_24H2_English_x64.iso": "Windows 11 for reinstalling"
     }
@@ -270,6 +274,8 @@ Changes made with the keyboard (language, rate, volume) are saved there.
   0 turns repetition off.
 - `target_accessibility`: boot the chosen image in its speech mode.
 - `local_disk_entry`: show the "Internal disk of this computer" entry.
+- `remember_last`: start the list at the last chosen image (Bootvoice stores
+  it in `last_image`).
 - `aliases`: the name to read for each image.
 
 Bootvoice also uses the `menu_alias` entries of `ventoy.json`.
