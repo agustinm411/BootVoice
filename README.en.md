@@ -404,6 +404,10 @@ appears in `bootvoice/diag.log`.
 - Secure Boot: works, but the first time on each computer Ventoy's key must
   be enrolled on a screen without speech. The guide
   [docs/secure-boot.en.md](docs/secure-boot.en.md) gives the exact keys.
+- If the drive is chosen with the computer's boot menu (F8, F12...), the
+  computer returns to the drive when restarting in UEFI mode. In legacy BIOS
+  mode it cannot: the drive must go first in the boot order (BIOS settings),
+  or the computer starts from its internal disk after choosing an image.
 - Drive file systems tested: exFAT (Ventoy's), NTFS, FAT32 and ext4. If
   Windows left an NTFS drive without ejecting it, Bootvoice still mounts it.
 - Installers that restart several times (Windows) come back to Bootvoice on

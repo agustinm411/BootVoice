@@ -274,6 +274,7 @@ func cmdRun(args []string) error {
 		return nil
 	}
 	restore()
+	bootNext(log.Printf)
 	log.Printf("reiniciando")
 	return system.Reboot(mounted)
 }
@@ -315,4 +316,14 @@ func rawMode(fd int) func() {
 	t.Cc[unix.VTIME] = 0
 	unix.IoctlSetTermios(fd, unix.TCSETS, &t)
 	return func() { unix.IoctlSetTermios(fd, unix.TCSETS, old) }
+}
+
+// bootNext hace que el reinicio vuelva a la memoria aunque se haya elegido
+// con el menú de arranque del equipo (solo UEFI).
+func bootNext(logf func(string, ...any)) {
+	if n, err := system.BootNextCurrent(); err != nil {
+		logf("BootNext: %v", err)
+	} else if n != 0 {
+		logf("BootNext = Boot%04X", n)
+	}
 }

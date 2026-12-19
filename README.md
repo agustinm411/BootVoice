@@ -410,6 +410,11 @@ publicarlo. `bootvoice version` muestra la versión, que también aparece en
 - Arranque seguro (Secure Boot): funciona, pero la primera vez en cada
   computadora hay que registrar la clave de Ventoy en una pantalla sin voz.
   La guía [docs/secure-boot.md](docs/secure-boot.md) da las teclas exactas.
+- Si la memoria se elige con el menú de arranque del equipo (F8, F12...), al
+  reiniciar el equipo vuelve a la memoria en modo UEFI. En modo BIOS antiguo
+  no puede: la memoria tiene que ir primero en el orden de arranque
+  (configuración de la BIOS), o tras elegir una imagen arranca el disco
+  interno.
 - Sistemas de archivos de la memoria probados: exFAT (el de Ventoy), NTFS,
   FAT32 y ext4. Si Windows dejó la memoria NTFS sin expulsar, Bootvoice la
   monta igual.

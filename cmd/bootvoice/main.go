@@ -7,6 +7,7 @@
 //	bootvoice uninstall -target DIR
 //	bootvoice set-next -target DIR [-a11y -mode M -lang L] RUTA
 //	                                         pedido one-shot manual
+//	bootvoice boot-next                      el próximo arranque vuelve a esta memoria (UEFI)
 //	bootvoice a11y -target DIR [-mode M] RUTA...   regla de voz de cada imagen
 //	bootvoice name ARCHIVO...                muestra cómo se leerá cada nombre
 //	bootvoice version                        versión
@@ -83,6 +84,8 @@ func main() {
 			})
 		}
 		err = install.SetNext(*target, fs.Arg(0))
+	case "boot-next":
+		bootNext(func(f string, a ...any) { fmt.Printf(f+"\n", a...) })
 	case "a11y":
 		err = cmdA11y(os.Args[2:])
 	case "name":
@@ -118,6 +121,7 @@ func usage() {
   bootvoice install -target DIR -iso bootvoice.iso -cfg ventoy_grub.cfg
   bootvoice uninstall -target DIR
   bootvoice set-next -target DIR [-a11y] [-mode uefi|legacy] [-lang es] /ruta/imagen.iso
+  bootvoice boot-next
   bootvoice a11y -target DIR [-mode uefi|legacy] /ruta/imagen.iso...
   bootvoice name [-lang es] ARCHIVO...
   bootvoice version`)

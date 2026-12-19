@@ -11,6 +11,10 @@
 #  y se comprueba que Bootvoice siga siendo usable.
 #  Modo "local": con un disco interno de prueba (GRUB que escribe una marca),
 #  se elige "Disco interno del equipo" y debe arrancar ese disco, en BIOS y UEFI.
+#  Modo "bootnext" (UEFI): el disco interno va primero en el orden de arranque
+#  y la memoria se elige "con el menú del equipo" (primer arranque con la
+#  memoria primero). Al reiniciar debe volver a la memoria (BootNext) y
+#  arrancar la imagen elegida, no el disco interno.
 #
 # Requiere root, qemu-system-x86, ovmf, grub-mkrescue, exfat-fuse, parted, python3,
 # dosfstools, mtools,
@@ -32,7 +36,7 @@ FS=${FS:-exfat}
 export MTOOLS_SKIP_CHECK=1
 FAIL=0
 mkdir -p "$W/mnt"
-[ "$MODES" = all ] && MODES="bios uefi nosound local"
+[ "$MODES" = all ] && MODES="bios uefi nosound local bootnext"
 
 say() { printf '%s\n' "$*"; }
 ok() { say "OK   $*"; }
@@ -135,18 +139,19 @@ PY
 qemu_start() {
     local mode=$1 tag=$2 fw=()
     if [ "$mode" = uefi ]; then
-        cp "$OVMF_VARS" "$W/vars.fd"
+        [ -n "${KEEP_VARS:-}" ] || cp "$OVMF_VARS" "$W/vars.fd"
         fw=(-drive if=pflash,format=raw,readonly=on,file="$OVMF_CODE" -drive if=pflash,format=raw,file="$W/vars.fd")
     fi
     local acc=(); [ -e /dev/kvm ] && acc=(-enable-kvm -cpu host)
-    local disk=()
-    [ -n "${WITH_DISK:-}" ] && disk=(-drive file="$W/disk.img",format=raw,if=none,id=hd -device ide-hd,drive=hd,bus=ide.0,bootindex=1)
+    local disk=() ub=0 db=1
+    [ -n "${DISK_FIRST:-}" ] && ub=1 db=0
+    [ -n "${WITH_DISK:-}" ] && disk=(-drive file="$W/disk.img",format=raw,if=none,id=hd -device ide-hd,drive=hd,bus=ide.0,"bootindex=$db")
     rm -f "$W/mon.sock" "$W/$tag.log" "$W/$tag.wav"
     local snd=(-machine q35 -device intel-hda -device hda-duplex,audiodev=snd0)
     [ "$mode" = nosound ] && snd=(-machine q35,pcspk-audiodev=snd0)
     qemu-system-x86_64 "${acc[@]}" -m 1024 -smp 2 "${snd[@]}" "${fw[@]}" \
         -drive file="$W/usb.img",format=raw,if=none,id=usb \
-        -device qemu-xhci -device usb-storage,drive=usb,bootindex=0 "${disk[@]}" \
+        -device qemu-xhci -device usb-storage,drive=usb,bootindex=$ub "${disk[@]}" \
         -audiodev wav,id=snd0,path="$W/$tag.wav" \
         -display none -serial file:"$W/$tag.log" -monitor unix:"$W/mon.sock",server,nowait \
         -no-reboot >/dev/null 2>&1 &
@@ -260,8 +265,39 @@ local_test() {
     done
 }
 
+# La memoria elegida con el menú de arranque del equipo: al reiniciar debe
+# volver a ella aunque el disco interno vaya primero.
+bootnext_test() {
+    say "===== bootnext (UEFI, disco interno primero)"
+    mkdisk
+    newusb
+    mountp1
+    mkdir -p "$W/mnt/iso"; cp "$W/alpha.iso" "$W/mnt/iso/"
+    "$REPO/scripts/install.sh" --from "$OUT" --yes --force "$W/mnt" >/dev/null || ko "[bootnext] instalación"
+    umountp1
+    # Arranque 1: la memoria primero (como si se eligiera con F12).
+    WITH_DISK=1 qemu_start uefi bootnext-1
+    wait_for bootnext-1 "1 de 2, Alpha" || { ko "[bootnext] Bootvoice no arrancó"; kill $QPID 2>/dev/null; return; }
+    sleep 3
+    mon "sendkey ret"; sleep 1; mon "sendkey ret"
+    wait_for bootnext-1 "pedido one-shot: /iso/alpha.iso" 30 && ok "[bootnext] pedido alpha" || ko "[bootnext] pedido"
+    wait_for bootnext-1 "BootNext = Boot" 30 && ok "[bootnext] escribió BootNext" || ko "[bootnext] no escribió BootNext"
+    wait_exit 90
+    # Arranque 2: el disco interno primero; BootNext debe llevar a la memoria.
+    KEEP_VARS=1 DISK_FIRST=1 WITH_DISK=1 qemu_start uefi bootnext-2
+    wait_for bootnext-2 "MARKER_BOOTED_alpha\|MARKER_LOCALDISK" 180
+    if grep -aq MARKER_BOOTED_alpha "$W/bootnext-2.log"; then ok "[bootnext] volvió a la memoria y arrancó alpha"
+    else ko "[bootnext] arrancó el disco interno en vez de la memoria"; fi
+    wait_exit 60
+    # Arranque 3: sin BootNext, manda el orden normal (disco interno).
+    KEEP_VARS=1 DISK_FIRST=1 WITH_DISK=1 qemu_start uefi bootnext-3
+    wait_for bootnext-3 "MARKER_LOCALDISK" 180 && ok "[bootnext] BootNext vale una sola vez" || ko "[bootnext] el tercer arranque no fue al disco interno"
+    wait_exit 60
+}
+
 # ------------------------------------------------------------ prueba
 for mode in $MODES; do
+    if [ "$mode" = bootnext ]; then bootnext_test; continue; fi
     if [ "$mode" = nosound ]; then nosound_test; continue; fi
     if [ "$mode" = local ]; then local_test; continue; fi
     say "===== $mode ($FS)"
