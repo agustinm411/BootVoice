@@ -233,7 +233,9 @@ echo "$VERSION" > "$OUT/VERSION"
     dpkg-query -W -f '${Package}: ${Version}\n' grub-common grub-pc-bin grub-efi-amd64-bin \
         xorriso libisofs6t64 libburn4t64 mtools dosfstools zstd libzstd1 cpio kmod faketime gcc binutils 2>/dev/null || true
     # Partes de la ISO, para encontrar qué cambió si dos compilaciones difieren.
-    (cd "$ROOT" && find . -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum) > "$WORK/initramfs.manifest"
+    # Contenido y metadatos (tipo, permisos, enlaces duros, destino de enlaces).
+    { (cd "$ROOT" && find . -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum)
+      (cd "$ROOT" && find . -printf '%y %m %n %l %p\n' | LC_ALL=C sort -k5); } > "$WORK/initramfs.manifest"
     echo "sha256 initramfs.manifest: $(sha256sum < "$WORK/initramfs.manifest" | cut -c1-64)"
     echo "sha256 isotree.manifest: $(sha256sum < "$WORK/isotree.manifest" | cut -c1-64)"
     echo "sha256 initrd.img: $(sha256sum < "$ISO/boot/initrd.img" | cut -c1-64)"
