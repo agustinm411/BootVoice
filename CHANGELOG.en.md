@@ -3,9 +3,12 @@
 One section per version, newest first. Release notes are taken from here
 and from CHANGELOG.md (`scripts/release-notes.sh`).
 
-## 0.3.0
+## 0.0.1-rc.1
 
-First published version.
+First published version (release candidate).
+
+Status: tested in virtual machines (QEMU) and with Wine. Not yet tested on
+real computers or on real Windows; see "Status" in the README.
 
 - Spoken image selector for Ventoy: lists the ISO/IMG/VHD/EFI files on the
   drive, reads their names aloud and boots the chosen one once.
