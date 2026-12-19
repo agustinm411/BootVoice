@@ -5,12 +5,16 @@
 #   sudo scripts/install.sh /dev/sdX            (disco con Ventoy)
 #   sudo scripts/install.sh /media/usuario/Ventoy  (partición ya montada)
 #   sudo scripts/install.sh --uninstall /dev/sdX
+#   (con una carpeta, debe ser la de una memoria con Ventoy; ver --force)
 #
 # Opciones:
 #   --from DIR    carpeta con bootvoice.iso, ventoy_grub.cfg y bootvoice (por defecto: la
 #                 carpeta de este script si los tiene, si no out/)
 #   --uninstall   quita Bootvoice y restaura la configuración anterior de Ventoy
 #   --yes         no pedir confirmación
+#   --force       con una carpeta: no comprobar que sea la partición de datos
+#                 de una memoria con Ventoy (por ejemplo, una imagen de disco
+#                 montada con un desplazamiento)
 #
 # Seguridad: no formatea nada. Solo escribe en la partición de datos de Ventoy:
 #   /bootvoice/ (imagen, estado), /ventoy/ventoy_grub.cfg, /ventoy/ventoy.json
@@ -23,17 +27,19 @@ REPO=$(cd "$HERE/.." && pwd)
 if [ -f "$HERE/bootvoice.iso" ]; then FROM=$HERE; else FROM=$REPO/out; fi
 MODE=install
 YES=0
+FORCE=0
 TARGET=""
 while [ $# -gt 0 ]; do
     case $1 in
         --from) FROM=$2; shift 2 ;;
         --uninstall) MODE=uninstall; shift ;;
         --yes|-y) YES=1; shift ;;
-        -h|--help) sed -n '2,18p' "$0"; exit 0 ;;
+        --force) FORCE=1; shift ;;
+        -h|--help) sed -n '2,/^set /{/^set /!p;}' "$0"; exit 0 ;;
         *) TARGET=$1; shift ;;
     esac
 done
-[ -n "$TARGET" ] || { sed -n '2,18p' "$0"; exit 2; }
+[ -n "$TARGET" ] || { sed -n '2,/^set /{/^set /!p;}' "$0"; exit 2; }
 die() { echo "Error: $*" >&2; exit 1; }
 
 BIN=$FROM/bootvoice
@@ -57,8 +63,22 @@ cleanup() {
 }
 trap cleanup EXIT
 
+# is_ventoy_mount DIR: DIR es el punto de montaje de una partición de un disco
+# que tiene otra partición llamada VTOYEFI (la memoria de Ventoy).
+is_ventoy_mount() {
+    local src pk
+    src=$(findmnt -n -o SOURCE --mountpoint "$1" 2>/dev/null | head -1) || return 1
+    [ -b "$src" ] || return 1
+    pk=$(lsblk -no PKNAME "$src" 2>/dev/null | head -1)
+    [ -n "$pk" ] || return 1
+    lsblk -lno LABEL "/dev/$pk" 2>/dev/null | grep -qx VTOYEFI
+}
+
 if [ -d "$TARGET" ]; then
-    MNT=$TARGET
+    MNT=$(cd "$TARGET" && pwd)
+    if [ $FORCE = 0 ] && ! is_ventoy_mount "$MNT"; then
+        die "$MNT no parece la partición de datos de una memoria con Ventoy. Indique el disco (/dev/sdX) o, si está seguro, use --force"
+    fi
 elif [ -b "$TARGET" ]; then
     [ "$(id -u)" = 0 ] || die "hace falta ejecutar como root (sudo)"
     DISK=$TARGET

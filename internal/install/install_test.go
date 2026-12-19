@@ -120,3 +120,16 @@ func TestInstallRefusesWrongCfg(t *testing.T) {
 		t.Fatal("se esperaba error")
 	}
 }
+
+func TestUninstallRefusesForeignDir(t *testing.T) {
+	root := t.TempDir()
+	p := Paths{root}
+	os.MkdirAll(p.Dir(), 0o755)
+	os.WriteFile(filepath.Join(p.Dir(), "mis-notas.txt"), []byte("x"), 0o644)
+	if err := Uninstall(root); err == nil {
+		t.Fatal("se esperaba error")
+	}
+	if _, err := os.Stat(filepath.Join(p.Dir(), "mis-notas.txt")); err != nil {
+		t.Fatal("borró una carpeta ajena")
+	}
+}

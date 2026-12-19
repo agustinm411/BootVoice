@@ -113,6 +113,9 @@ func Install(root, isoSrc, cfgSrc string) error {
 // Uninstall quita Bootvoice y deja Ventoy como estaba. Conserva bootvoice.json.
 func Uninstall(root string) error {
 	p := Paths{root}
+	if !ours(p) {
+		return fmt.Errorf("%s no parece una carpeta de Bootvoice; no se borra nada", p.Dir())
+	}
 	st := loadState(p)
 	if _, err := os.Stat(p.VentoyJSON()); err == nil {
 		if err := ventoyjson.UpdateFile(p.VentoyJSON(), func(v *ventoyjson.Value) error {
@@ -178,4 +181,19 @@ func copyAtomic(src, dst string) error {
 	}
 	out.Close()
 	return os.Rename(tmp, dst)
+}
+
+// ours indica si la carpeta /bootvoice no existe o es de Bootvoice (tiene la
+// imagen, el estado o el bloque de entorno). Evita borrar una carpeta ajena
+// si se eligió mal el destino.
+func ours(p Paths) bool {
+	if _, err := os.Stat(p.Dir()); errors.Is(err, os.ErrNotExist) {
+		return true
+	}
+	for _, f := range []string{p.ISO(), p.State(), p.GrubEnv()} {
+		if _, err := os.Stat(f); err == nil {
+			return true
+		}
+	}
+	return false
 }
