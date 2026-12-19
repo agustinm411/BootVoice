@@ -26,7 +26,7 @@
     "inject": [
         {
             "files": [
-                {"path": "scripts/casper-bottom/30accessibility", "source": "files/mint-30accessibility", "mode": "0755"}
+                {"path": "scripts/casper-bottom/30accessibility", "source": "files/casper-30accessibility", "mode": "0755"}
             ]
         }
     ]

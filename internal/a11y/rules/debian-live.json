@@ -32,8 +32,8 @@
     "inject": [
         {
             "files": [
-                {"path": "scripts/init-bottom/bootvoice-a11y", "source": "files/debian-live-a11y", "mode": "0755"},
-                {"path": "scripts/init-bottom/ORDER", "source": "files/debian-live-ORDER", "mode": "0644"}
+                {"path": "scripts/live-bottom/bootvoice-a11y", "source": "files/debian-live-a11y", "mode": "0755"},
+                {"path": "scripts/live-bottom/ORDER", "source": "files/debian-live-ORDER", "mode": "0644"}
             ]
         }
     ]

@@ -1,5 +1,6 @@
 #!/bin/sh
-# Bootvoice: activa el lector de pantalla Orca en la sesion live de Ubuntu y Linux Mint (Cinnamon).
+# Bootvoice: activa el lector de pantalla Orca en la sesion live de casper
+# (Ubuntu, Linux Mint).
 # Sustituye a 30accessibility: casper-a11y-enable ya no esta en 24.04.
 PREREQ=""
 prereqs() { echo "$PREREQ"; }

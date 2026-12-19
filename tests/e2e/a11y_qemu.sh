@@ -1,12 +1,13 @@
 #!/bin/bash
 # Bootvoice — prueba de punta a punta del arranque con voz en la ISO destino.
 #
-# Por cada ISO real (arch, debian, ubuntu):
+# Por cada ISO real (arch, debian, ubuntu, mint, debian-gnome, fedora):
 #  1. Arranque 1: Bootvoice. Se elige la ISO con el teclado (flechas, Enter,
 #     Enter). Debe anunciar "arranca con voz" y escribir las entradas one-shot
 #     en ventoy.json.
 #  2. Arranque 2: Ventoy arranca la ISO en su modo con voz. Se graba el audio
-#     (intel-hda) y se exigen 10 s de voz. En Ubuntu se pulsa Tab cada minuto.
+#     (intel-hda) y se exigen 10 s de voz. En los escritorios se pulsa Tab
+#     cada minuto.
 #  3. Arranque 3: vuelve Bootvoice y quita las entradas: ventoy.json queda
 #     como tras la instalación.
 #
