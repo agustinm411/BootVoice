@@ -65,7 +65,7 @@ func TestBuiltinRules(t *testing.T) {
 	for _, r := range rules {
 		ids[r.ID] = true
 	}
-	for _, id := range []string{"arch", "debian-installer", "ubuntu-desktop", "fedora-workstation", "windows"} {
+	for _, id := range []string{"arch", "debian-installer", "debian-live", "mint", "ubuntu-desktop", "fedora-workstation", "opensuse-agama", "windows"} {
 		if !ids[id] {
 			t.Errorf("falta la regla %s", id)
 		}
@@ -371,6 +371,10 @@ func TestRealISOs(t *testing.T) {
 		{"debian.iso", "debian-installer", UEFI, []string{"set default=\"Install with speech synthesis\"\n"}, false},
 		{"ubuntu.iso", "ubuntu-desktop", UEFI, []string{"locale=es_MX.UTF-8 ---"}, true},
 		{"ubuntu.iso", "ubuntu-desktop", Legacy, []string{"set timeout=2\n"}, true},
+		{"mint.iso", "mint", UEFI, []string{"locale=es_MX.UTF-8 iso-scan"}, true},
+		{"mint.iso", "mint", Legacy, []string{"timeout 20\n"}, true},
+		{"debian-gnome.iso", "debian-live", UEFI, []string{"set timeout=2\n"}, true},
+		{"debian-gnome.iso", "debian-live", Legacy, []string{"locales=es_MX.UTF-8", "timeout 20\n"}, true},
 	}
 	for _, c := range cases {
 		file := filepath.Join(dir, c.iso)

@@ -195,7 +195,13 @@ func LoadRules(extraDir string) (rules []*Rule, errs []error) {
 	return rules, errs
 }
 
-func (r *Rule) matches(iso *iso9660.FS) bool {
+// Image es lo que las reglas leen de una ISO (*iso9660.FS lo cumple).
+type Image interface {
+	Exists(path string) bool
+	ReadFile(path string, max int64) ([]byte, error)
+}
+
+func (r *Rule) matches(iso Image) bool {
 	for _, p := range r.Match.Exists {
 		if !iso.Exists(p) {
 			return false
@@ -216,7 +222,7 @@ func (r *Rule) matches(iso *iso9660.FS) bool {
 }
 
 // Find devuelve la primera regla que reconoce la ISO, o nil.
-func Find(rules []*Rule, iso *iso9660.FS) *Rule {
+func Find(rules []*Rule, iso Image) *Rule {
 	for _, r := range rules {
 		if r.matches(iso) {
 			return r
@@ -299,7 +305,7 @@ func safeName(s string) string {
 // el modo dado. Si la regla no tiene nada para ese modo, el plan no cambia
 // nada (Speech() es false). Si un cambio no se puede aplicar, devuelve error:
 // mejor arrancar la ISO como está que con un menú roto.
-func MakePlan(r *Rule, iso *iso9660.FS, image, mode string, v Vars) (*Plan, error) {
+func MakePlan(r *Rule, iso Image, image, mode string, v Vars) (*Plan, error) {
 	p := &Plan{Rule: r, Image: image, Mode: mode}
 	rep := strings.NewReplacer("{locale}", v.Locale, "{lang}", v.Lang)
 	n := 0

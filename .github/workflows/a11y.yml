@@ -1,8 +1,9 @@
 # Bootvoice — arranque con voz en ISOs reales (Fase 3C).
 #
 # Descarga cada ISO (con SHA-256 fijo), la arranca en QEMU con KVM y mide los
-# segundos de voz: sin cambios (como viene) y con las reglas de
-# tests/a11y-proto/rules. Imprime la última captura de pantalla en el registro.
+# segundos de voz con las reglas incluidas más las de tests/a11y-proto/rules
+# (prototipos). A mano se puede pedir la variante "base": la ISO como viene,
+# para comparar. Imprime la última captura de pantalla en el registro.
 # Tarda: unos 20 minutos por combinación. Se lanza al cambiar las reglas o esta
 # prueba, o a mano.
 name: Voz en ISOs reales
@@ -15,6 +16,12 @@ on:
       - 'internal/a11y/**'
       - '.github/workflows/a11y.yml'
   workflow_dispatch:
+    inputs:
+      variant:
+        description: 'regla (con Bootvoice) o base (la ISO como viene)'
+        type: choice
+        options: [regla, base]
+        default: regla
 
 permissions:
   contents: read
@@ -58,14 +65,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        iso: [mint, fedora, debian-gnome]
-        variant: [base, regla]
-        mode: [uefi]
-        include:
-          - {iso: mint, variant: regla, mode: bios}
-          - {iso: fedora, variant: regla, mode: bios}
-          - {iso: debian-gnome, variant: regla, mode: bios}
-    name: ${{ matrix.iso }} ${{ matrix.variant }} ${{ matrix.mode }}
+        iso: [ubuntu, mint, fedora, debian-gnome]
+        mode: [uefi, bios]
+    env:
+      VARIANT: ${{ inputs.variant || 'regla' }}
+    name: ${{ matrix.iso }} ${{ matrix.mode }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -76,6 +80,8 @@ jobs:
         id: iso
         run: |
           case ${{ matrix.iso }} in
+            ubuntu) u=https://releases.ubuntu.com/24.04.5/ubuntu-24.04.5.1-desktop-amd64.iso
+                  h=4da4a0c9035da8e68a59a838674f403f0a54472c78a83b4fb7f78d03588f85a7 ;;
             mint) u=https://mirror.csclub.uwaterloo.ca/linuxmint/stable/27/linuxmint-27-cinnamon-64bit.iso
                   h=ec7a7bf20016d2fcc571f3ab677a153086d190c2a956fd15d85e822f48aabbec ;;
             fedora) u=https://dl.fedoraproject.org/pub/fedora/linux/releases/45/Workstation/x86_64/iso/Fedora-Workstation-Live-45-1.4.x86_64.iso
@@ -85,6 +91,10 @@ jobs:
           esac
           echo "url=$u" >> "$GITHUB_OUTPUT"
           echo "sha=$h" >> "$GITHUB_OUTPUT"
+      - name: Espacio en disco
+        if: matrix.iso == 'ubuntu'
+        # La ISO de Ubuntu (6 GB) va dos veces: descargada y dentro de la memoria.
+        run: sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup && df -h /
       - name: ISO (caché)
         uses: actions/cache@v4
         with:
@@ -111,11 +121,11 @@ jobs:
         run: |
           set +e
           extra=()
-          if [ "${{ matrix.variant }}" = base ]; then extra=(BASELINE=1); else extra=(RULES_DIR="$PWD/tests/a11y-proto/rules"); fi
+          if [ "$VARIANT" = base ]; then extra=(BASELINE=1); else extra=(RULES_DIR="$PWD/tests/a11y-proto/rules"); fi
           sudo env ISOS=${{ matrix.iso }} SHOT=1 DESKTOP_SECONDS=900 "${extra[@]}" \
             tests/e2e/a11y_qemu.sh "$PWD/isos" ${{ matrix.mode }} "$PWD/out" "$PWD/work" 2>&1 | tee a11y.log
           rc=${PIPESTATUS[0]}
           { echo '```'; grep -E '^(OK|FAIL|INFO)' a11y.log; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           echo "== registro serie del arranque 2 (final)"
-          sudo tail -c 6000 work/${{ matrix.iso }}-2.log | tr -cd '\11\12\15\40-\176'
+          sudo tail -c 20000 work/${{ matrix.iso }}-2.log | tr -cd '\11\12\15\40-\176'
           exit "$rc"

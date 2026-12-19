@@ -1,0 +1,9 @@
+{
+    "id": "opensuse-agama",
+    "name": "openSUSE (instalador Agama)",
+    "match": {
+        "exists": ["/LiveOS/squashfs.img", "/boot/grub2/grub.cfg"],
+        "contains": [{"file": "/boot/grub2/grub.cfg", "text": "# Agama generated grub2 config file"}]
+    },
+    "hint": "hint_no_reader"
+}
