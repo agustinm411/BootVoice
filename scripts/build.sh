@@ -133,7 +133,7 @@ mkdir -p "$MDST"
 cp "$MSRC"/modules.order "$MSRC"/modules.builtin "$MSRC"/modules.builtin.modinfo "$MDST/" 2>/dev/null || true
 declare -A seen=()
 addmod() { # addmod ruta/al/modulo.ko.zst
-    local f=$1 rel name deps d
+    local f=$1 rel deps d
     rel=${f#"$MSRC"/}
     [ -n "${seen[$rel]:-}" ] && return 0
     seen[$rel]=1
