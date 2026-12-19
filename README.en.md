@@ -31,7 +31,7 @@ tested:
 - The Windows installer on real Windows, with NVDA or Narrator.
 
 If you try it, reports are very welcome: the guide
-[docs/prueba-hardware.md](docs/prueba-hardware.md) (Spanish) explains how.
+[docs/prueba-hardware.en.md](docs/prueba-hardware.en.md) explains how.
 
 ## Requirements
 
@@ -48,7 +48,7 @@ If you try it, reports are very welcome: the guide
 
 A console program, in Spanish or English depending on Windows, made to be
 used with NVDA or Narrator: short sentences, one per line, and answers with
-a number and Enter. Step-by-step guide (Spanish): `docs/prueba-windows.md`.
+a number and Enter. Step-by-step guide: `docs/prueba-windows.en.md`.
 
 1. Download `bootvoice-0.0.1-windows-x86_64.zip` from the project's Releases
    page on GitHub and extract it ("Extract All").
@@ -182,7 +182,7 @@ Bootvoice is never silent: without a sound card it uses the internal PC speaker.
 
 Many laptops have no such speaker. If a computer stays silent, Bootvoice
 leaves a report on the drive, `bootvoice/diag.log`. The guide
-[docs/prueba-hardware.md](docs/prueba-hardware.md) (Spanish) explains how to
+[docs/prueba-hardware.en.md](docs/prueba-hardware.en.md) explains how to
 test a computer and send that report.
 
 - Moving through the list: one tone; lower near the top, higher near the end.
@@ -403,7 +403,7 @@ appears in `bootvoice/diag.log`.
   Ubuntu 24.04 does not ship that firmware.
 - Secure Boot: works, but the first time on each computer Ventoy's key must
   be enrolled on a screen without speech. The guide
-  [docs/secure-boot.md](docs/secure-boot.md) (Spanish) gives the exact keys.
+  [docs/secure-boot.en.md](docs/secure-boot.en.md) gives the exact keys.
 - Drive file systems tested: exFAT (Ventoy's), NTFS, FAT32 and ext4. If
   Windows left an NTFS drive without ejecting it, Bootvoice still mounts it.
 - Installers that restart several times (Windows) come back to Bootvoice on

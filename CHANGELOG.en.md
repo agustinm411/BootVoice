@@ -3,6 +3,17 @@
 One section per version, newest first. Release notes are taken from here
 and from CHANGELOG.md (`scripts/release-notes.sh`).
 
+## 0.0.1
+
+First version. Includes everything in 0.0.1-rc.1, plus:
+
+- Brazilian Portuguese and French. The L key goes through the languages in
+  alphabetical order.
+- The list starts at the last chosen image (`remember_last`, on by default).
+  Home goes to the first one.
+- English guides: testing on real computers, Secure Boot and the Windows
+  installer.
+
 ## 0.0.1-rc.1
 
 First published version (release candidate).
