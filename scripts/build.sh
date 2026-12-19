@@ -25,7 +25,8 @@ export TZ=UTC LC_ALL=C
 # resultado depende de sus versiones y algunas máquinas (por ejemplo, las de
 # GitHub Actions) tienen otras en /usr/local/bin. Go puede estar en otro lugar.
 GO_BIN=$(command -v go || true)
-export PATH=/usr/sbin:/usr/bin:/sbin:/bin${GO_BIN:+:$(dirname "$GO_BIN")}
+# El Go elegido va primero: el sistema puede tener otro Go en /usr/bin.
+export PATH=${GO_BIN:+$(dirname "$GO_BIN"):}/usr/sbin:/usr/bin:/sbin:/bin
 LIBDIR=usr/lib/x86_64-linux-gnu
 
 log() { printf '\n==> %s\n' "$*"; }
@@ -168,12 +169,13 @@ cp "$REPO/LICENSE" "$ISO/LICENSE.txt"
 # ---------------------------------------------------------------- ISO
 log "Generando bootvoice.iso"
 find "$ISO" -exec touch -h -d "@$SOURCE_DATE_EPOCH" {} +
-# grub-mkrescue incrusta un UUID tomado de la hora actual: se fija con faketime.
+# grub-mkrescue incrusta un UUID tomado de la hora actual (nombre de
+# /.disk/*.uuid, buscado desde eltorito.img): hora congelada con faketime.
 # mtools deja memoria sin inicializar en el relleno de efi.img: sin ASLR
 # (setarch -R) esos bytes son siempre iguales.
 MKRESCUE=(grub-mkrescue)
 if command -v faketime >/dev/null; then
-    MKRESCUE=(setarch "$(uname -m)" -R faketime -f "@$(date -u -d "@$SOURCE_DATE_EPOCH" '+%Y-%m-%d %H:%M:%S')" grub-mkrescue)
+    MKRESCUE=(setarch "$(uname -m)" -R faketime -f "$(date -u -d "@$SOURCE_DATE_EPOCH" '+%Y-%m-%d %H:%M:%S')" grub-mkrescue)
 else
     echo "aviso: sin faketime la ISO no será idéntica byte a byte entre compilaciones" >&2
 fi
