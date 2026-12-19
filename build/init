@@ -47,6 +47,7 @@ while :; do
             /usr/bin/bootvoice set-next -target /mnt/ventoy VENTOY_MENU
             umount /mnt/ventoy
         fi
+        /usr/bin/bootvoice boot-next
         sync
         reboot -f
     fi
