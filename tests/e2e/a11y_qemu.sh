@@ -63,7 +63,7 @@ umountp1() { sync; umount "$W/mnt"; losetup -d "$LOOP"; }
 mountp1
 mkdir -p "$W/mnt/iso"
 for n in $LIST; do cp "$ISODIR/$n.iso" "$W/mnt/iso/" || ko "falta $ISODIR/$n.iso"; done
-"$REPO/scripts/install.sh" --from "$OUT" --yes "$W/mnt" >/dev/null || ko "instalación"
+"$REPO/scripts/install.sh" --from "$OUT" --yes --force "$W/mnt" >/dev/null || ko "instalación"
 if [ -n "${RULES_DIR:-}" ]; then
     mkdir -p "$W/mnt/bootvoice/a11y"
     cp -r "$RULES_DIR" "$W/mnt/bootvoice/a11y/rules"

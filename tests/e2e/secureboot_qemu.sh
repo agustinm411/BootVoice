@@ -39,7 +39,7 @@ losetup -d "$l"
 P1=$(parted -s "$W/usb.img" unit s print | awk '$1=="1"{sub("s","",$2);print $2}')
 l=$(losetup -f --show -o $((P1 * 512)) "$W/usb.img")
 mount.exfat-fuse "$l" "$W/mnt" >/dev/null 2>&1
-"$REPO/scripts/install.sh" --from "$OUT" --yes "$W/mnt" >/dev/null || ko "instalación"
+"$REPO/scripts/install.sh" --from "$OUT" --yes --force "$W/mnt" >/dev/null || ko "instalación"
 sync; umount "$W/mnt"; losetup -d "$l"
 
 cp "$OVMF_VARS" "$W/vars.fd"

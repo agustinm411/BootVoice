@@ -219,7 +219,7 @@ nosound_test() {
     newusb
     mountp1
     mkdir -p "$W/mnt/iso"; cp "$W/alpha.iso" "$W/beta.iso" "$W/mnt/iso/"
-    "$REPO/scripts/install.sh" --from "$OUT" --yes "$W/mnt" >/dev/null || ko "[nosound] instalación"
+    "$REPO/scripts/install.sh" --from "$OUT" --yes --force "$W/mnt" >/dev/null || ko "[nosound] instalación"
     umountp1
     qemu_start nosound nosound-1
     wait_for nosound-1 "1 de 3, Alpha" || { ko "[nosound] Bootvoice no arrancó"; kill $QPID; return; }
@@ -243,7 +243,7 @@ local_test() {
         newusb
         mountp1
         mkdir -p "$W/mnt/iso"; cp "$W/alpha.iso" "$W/mnt/iso/"
-        "$REPO/scripts/install.sh" --from "$OUT" --yes "$W/mnt" >/dev/null || ko "[local $fw] instalación"
+        "$REPO/scripts/install.sh" --from "$OUT" --yes --force "$W/mnt" >/dev/null || ko "[local $fw] instalación"
         umountp1
         WITH_DISK=1 qemu_start "$fw" "local-$fw-1"
         wait_for "local-$fw-1" "1 de 2, Alpha" || { ko "[local $fw] Bootvoice no arrancó"; kill $QPID 2>/dev/null; continue; }
@@ -268,7 +268,7 @@ for mode in $MODES; do
     newusb
     mountp1
     mkdir -p "$W/mnt/iso"; cp "$W/alpha.iso" "$W/beta.iso" "$W/mnt/iso/"
-    "$REPO/scripts/install.sh" --from "$OUT" --yes "$W/mnt" >/dev/null || ko "[$mode] instalación"
+    "$REPO/scripts/install.sh" --from "$OUT" --yes --force "$W/mnt" >/dev/null || ko "[$mode] instalación"
     umountp1
 
     # Arranque 1: elegir beta.
