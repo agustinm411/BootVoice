@@ -21,6 +21,11 @@ LOCK=$REPO/build/packages.lock
 VERSION=${BOOTVOICE_VERSION:-$(tr -d ' \n' < "$REPO/VERSION")}
 export SOURCE_DATE_EPOCH=${SOURCE_DATE_EPOCH:-$(git -C "$REPO" log -1 --format=%ct 2>/dev/null || echo 1734480000)}
 export TZ=UTC LC_ALL=C
+# Las herramientas del sistema (paquetes de Ubuntu) van primero en PATH: el
+# resultado depende de sus versiones y algunas máquinas (por ejemplo, las de
+# GitHub Actions) tienen otras en /usr/local/bin. Go puede estar en otro lugar.
+GO_BIN=$(command -v go || true)
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin${GO_BIN:+:$(dirname "$GO_BIN")}
 LIBDIR=usr/lib/x86_64-linux-gnu
 
 log() { printf '\n==> %s\n' "$*"; }
@@ -230,6 +235,8 @@ echo "$VERSION" > "$OUT/VERSION"
     echo "source_date_epoch: $SOURCE_DATE_EPOCH"
     echo "snapshot: $SNAPSHOT"
     echo "go: $(go version | awk '{print $3}')"
+    echo "zstd (en uso): $(zstd --version | head -1)"
+    echo "xorriso (en uso): $(xorriso -version 2>/dev/null | head -1)"
     dpkg-query -W -f '${Package}: ${Version}\n' grub-common grub-pc-bin grub-efi-amd64-bin \
         xorriso libisofs6t64 libburn4t64 mtools dosfstools zstd libzstd1 cpio kmod faketime gcc binutils 2>/dev/null || true
     # Partes de la ISO, para encontrar qué cambió si dos compilaciones difieren.
