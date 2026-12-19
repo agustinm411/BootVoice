@@ -25,6 +25,9 @@ for i in $(seq 40); do
     gsettings set $k screen-reader-enabled false
     sleep 2
     gsettings set $k screen-reader-enabled true
+    # Si el escritorio no lanza Orca al cambiar la clave, se lanza aquí.
+    sleep 5
+    pgrep -f /usr/bin/orca >/dev/null || setsid orca --replace >/dev/null 2>&1 &
 done
 EOS
     chmod 755 "$bv_r/usr/local/bin/bootvoice-orca"
