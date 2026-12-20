@@ -10,7 +10,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"github.com/agustinm411/bootvoice/internal/i18n"
+	"github.com/agustinm411/speech-enabled-boot/internal/i18n"
 )
 
 // Proper son nombres propios conocidos, comunes a todos los idiomas.
@@ -29,7 +29,7 @@ var Proper = map[string]string{
 	"windows": "Windows", "win": "Windows", "server": "Server", "kde": "KDE", "gnome": "GNOME",
 	"xfce": "Xfce", "lxqt": "LXQt", "mate": "MATE", "cinnamon": "Cinnamon", "budgie": "Budgie",
 	"plasma": "Plasma", "lts": "LTS", "uefi": "UEFI", "bios": "BIOS", "usb": "USB",
-	"winpe": "Windows PE", "ventoy": "Ventoy", "bootvoice": "Bootvoice", "nixos": "NixOS",
+	"winpe": "Windows PE", "ventoy": "Ventoy", "speech-enabled-boot": "Speech-Enabled Boot", "bootvoice": "Bootvoice", "nixos": "NixOS",
 	"voidlinux": "Void Linux", "slackware": "Slackware", "rhel": "Red Hat Enterprise Linux",
 	"orca": "Orca", "vinux": "Vinux", "accessible": "Accessible",
 }

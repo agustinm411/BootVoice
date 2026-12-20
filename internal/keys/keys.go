@@ -20,6 +20,9 @@ const (
 	Enter
 	Esc
 	F1
+	Left
+	Right
+	Backspace
 	Unknown
 )
 
@@ -34,6 +37,8 @@ var seqs = []struct {
 }{
 	{"\x1b[A", Up}, {"\x1bOA", Up},
 	{"\x1b[B", Down}, {"\x1bOB", Down},
+	{"\x1b[D", Left}, {"\x1bOD", Left},
+	{"\x1b[C", Right}, {"\x1bOC", Right},
 	{"\x1b[5~", PgUp}, {"\x1b[6~", PgDn},
 	{"\x1b[1~", Home}, {"\x1b[H", Home}, {"\x1bOH", Home}, {"\x1b[7~", Home},
 	{"\x1b[4~", End}, {"\x1b[F", End}, {"\x1bOF", End}, {"\x1b[8~", End},
@@ -76,7 +81,10 @@ func Decode(b []byte) (Key, int) {
 	case '\r', '\n':
 		return Key{Code: Enter}, 1
 	}
-	if b[0] < 0x20 || b[0] == 0x7f {
+	if b[0] == 0x7f || b[0] == 0x08 {
+		return Key{Code: Backspace}, 1
+	}
+	if b[0] < 0x20 {
 		return Key{Code: Unknown}, 1
 	}
 	if !utf8.FullRune(b) {

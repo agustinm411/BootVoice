@@ -1,5 +1,5 @@
-// Package winsetup es el instalador de Bootvoice para Windows: encuentra las
-// memorias con Ventoy, instala o quita Bootvoice y, con Ventoy2Disk.exe en
+// Package winsetup es el instalador de Speech-Enabled Boot para Windows: encuentra las
+// memorias con Ventoy, instala o quita Speech-Enabled Boot y, con Ventoy2Disk.exe en
 // modo línea de comandos (VTOYCLI), prepara una memoria con Ventoy.
 //
 // La lógica no depende de Windows (se prueba en Linux con un Platform falso);
@@ -13,6 +13,8 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+
+	"github.com/agustinm411/speech-enabled-boot/internal/install"
 )
 
 const (
@@ -134,10 +136,11 @@ func ReadVentoyVersion(efiRoot string) string {
 	return ""
 }
 
-// HasBootvoice dice si la partición de datos ya tiene Bootvoice.
-func HasBootvoice(root string) bool {
-	_, err := os.Stat(filepath.Join(root, "bootvoice", "bootvoice.iso"))
-	return err == nil
+// HasInstall dice si la partición de datos ya tiene Speech-Enabled Boot, o
+// la versión anterior (Bootvoice), que la instalación actualiza.
+func HasInstall(root string) bool {
+	_, err := os.Stat(filepath.Join(root, "speech-enabled-boot", "speech-enabled-boot.iso"))
+	return err == nil || install.HasLegacy(root)
 }
 
 // sizeText da el tamaño en GB (o MB) con una cifra decimal.

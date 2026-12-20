@@ -1,5 +1,5 @@
 #!/bin/bash
-# Bootvoice — instala lo necesario para compilar (build) o para las pruebas
+# Speech-Enabled Boot — instala lo necesario para compilar (build) o para las pruebas
 # en QEMU (e2e) en Ubuntu 24.04. Lo usa la CI; sirve también en una máquina
 # propia. Go se instala aparte (versión de go.mod).
 # Uso: sudo scripts/ci-deps.sh build|e2e|wine

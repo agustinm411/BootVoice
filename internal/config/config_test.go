@@ -15,7 +15,7 @@ func TestDefaultsWhenMissing(t *testing.T) {
 }
 
 func TestInvalidGivesDefaults(t *testing.T) {
-	p := filepath.Join(t.TempDir(), "bootvoice.json")
+	p := filepath.Join(t.TempDir(), "speech-enabled-boot.json")
 	os.WriteFile(p, []byte("{mal"), 0o644)
 	c, err := Load(p)
 	if err == nil || c.Language != "es" {
@@ -24,7 +24,7 @@ func TestInvalidGivesDefaults(t *testing.T) {
 }
 
 func TestClampAndAliases(t *testing.T) {
-	p := filepath.Join(t.TempDir(), "bootvoice.json")
+	p := filepath.Join(t.TempDir(), "speech-enabled-boot.json")
 	os.WriteFile(p, []byte(`{"language":"en","rate":9999,"volume":-3,"aliases":{"/a.iso":"A"}}`), 0o644)
 	c, _ := Load(p)
 	if c.Language != "en" || c.Rate != MaxRate || c.Volume != MinVol || c.Aliases["/a.iso"] != "A" {
@@ -33,7 +33,7 @@ func TestClampAndAliases(t *testing.T) {
 }
 
 func TestSavePreservesUnknown(t *testing.T) {
-	p := filepath.Join(t.TempDir(), "bootvoice.json")
+	p := filepath.Join(t.TempDir(), "speech-enabled-boot.json")
 	os.WriteFile(p, []byte(`{"comentario":"mío","aliases":{"/a.iso":"A"},"rate":100}`), 0o644)
 	c, _ := Load(p)
 	c.Rate = 200
@@ -55,7 +55,7 @@ func TestSavePreservesUnknown(t *testing.T) {
 }
 
 func TestDropsTargetAccessibility(t *testing.T) {
-	p := filepath.Join(t.TempDir(), "bootvoice.json")
+	p := filepath.Join(t.TempDir(), "speech-enabled-boot.json")
 	os.WriteFile(p, []byte(`{"target_accessibility":false,"rate":100}`), 0o644)
 	c, _ := Load(p)
 	Save(p, c)
@@ -65,7 +65,7 @@ func TestDropsTargetAccessibility(t *testing.T) {
 }
 
 func TestRememberLast(t *testing.T) {
-	p := filepath.Join(t.TempDir(), "bootvoice.json")
+	p := filepath.Join(t.TempDir(), "speech-enabled-boot.json")
 	os.WriteFile(p, []byte(`{"rate":100}`), 0o644)
 	c, _ := Load(p)
 	if !c.RememberLast || c.LastImage != "" {

@@ -1,17 +1,17 @@
 #!/bin/bash
-# Bootvoice — prueba de punta a punta en QEMU (BIOS y UEFI).
+# Speech-Enabled Boot — prueba de punta a punta en QEMU (BIOS y UEFI).
 #
 #  1. Crea un USB virtual con Ventoy, dos ISOs de prueba (alpha, beta) e instala
-#     Bootvoice con scripts/install.sh.
-#  2. Arranque 1: Bootvoice habla (se graba el audio de intel-hda a WAV),
+#     Speech-Enabled Boot con scripts/install.sh.
+#  2. Arranque 1: Speech-Enabled Boot habla (se graba el audio de intel-hda a WAV),
 #     se pulsa Abajo, Enter, Enter -> elige beta y reinicia.
 #  3. Arranque 2: debe arrancar beta (one-shot).
-#  4. Arranque 3: debe volver Bootvoice; Escape -> pide el menú de Ventoy.
+#  4. Arranque 3: debe volver Speech-Enabled Boot; Escape -> pide el menú de Ventoy.
 #  Modo "nosound": sin tarjeta de sonido; se graba el altavoz interno (pitidos)
-#  y se comprueba que Bootvoice siga siendo usable.
+#  y se comprueba que Speech-Enabled Boot siga siendo usable.
 #  Modo "local": con un disco interno de prueba (GRUB que escribe una marca),
 #  se elige "Disco interno del equipo" y debe arrancar ese disco, en BIOS y UEFI.
-#  Modo "otherdisk": un segundo disco (ext4) con gamma.iso. En UEFI Bootvoice
+#  Modo "otherdisk": un segundo disco (ext4) con gamma.iso. En UEFI Speech-Enabled Boot
 #  debe listarla ("en otra unidad"), arrancarla una vez y volver; en BIOS no
 #  debe listarla (Ventoy no la arranca).
 #  Modo "bootnext" (UEFI): el disco interno va primero en el orden de arranque
@@ -99,7 +99,7 @@ umountp1() {
     fi
     losetup -d "$LOOP"
 }
-getnext() { mountp1; grep -a '^bv_next=' "$W/mnt/bootvoice/grubenv" | cut -d= -f2-; umountp1; }
+getnext() { mountp1; grep -a '^bv_next=' "$W/mnt/speech-enabled-boot/grubenv" | cut -d= -f2-; umountp1; }
 
 # ------------------------------------------------------------ QEMU
 # Disco interno de prueba: MBR con una partición FAT32 (tipo EF), GRUB para
@@ -178,7 +178,7 @@ wait_for() {
     return 1
 }
 # muestra el final del registro serie (para ver por qué falló)
-show_log() { say "----- $1.log (final)"; grep -a "BOOTVOICE\|MARKER\|error" "$W/$1.log" 2>/dev/null | tail -n 25; }
+show_log() { say "----- $1.log (final)"; grep -a "SEB\|MARKER\|error" "$W/$1.log" 2>/dev/null | tail -n 25; }
 wait_exit() {
     local t=${1:-120} i
     for ((i = 0; i < t; i++)); do kill -0 "$QPID" 2>/dev/null || return 0; sleep 1; done
@@ -233,7 +233,7 @@ nosound_test() {
     "$REPO/scripts/install.sh" --from "$OUT" --yes --force "$W/mnt" >/dev/null || ko "[nosound] instalación"
     umountp1
     qemu_start nosound nosound-1
-    wait_for nosound-1 "1 de 3, Alpha" || { ko "[nosound] Bootvoice no arrancó"; kill $QPID; return; }
+    wait_for nosound-1 "1 de 3, Alpha" || { ko "[nosound] Speech-Enabled Boot no arrancó"; kill $QPID; return; }
     grep -aq "sin audio" "$W/nosound-1.log" && ok "[nosound] detectó que no hay audio" || ko "[nosound] no avisó la falta de audio"
     sleep 3
     mon "sendkey down"; sleep 2; mon "sendkey down"; sleep 2; mon "sendkey down"; sleep 2; mon "sendkey ret"; sleep 2; mon "sendkey esc"
@@ -257,7 +257,7 @@ local_test() {
         "$REPO/scripts/install.sh" --from "$OUT" --yes --force "$W/mnt" >/dev/null || ko "[local $fw] instalación"
         umountp1
         WITH_DISK=1 qemu_start "$fw" "local-$fw-1"
-        wait_for "local-$fw-1" "1 de 2, Alpha" || { ko "[local $fw] Bootvoice no arrancó"; kill $QPID 2>/dev/null; continue; }
+        wait_for "local-$fw-1" "1 de 2, Alpha" || { ko "[local $fw] Speech-Enabled Boot no arrancó"; kill $QPID 2>/dev/null; continue; }
         sleep 3
         mon "sendkey end"
         wait_for "local-$fw-1" "decir: 2 de 2, Disco interno del equipo" 30 && ok "[local $fw] Fin -> disco interno" || ko "[local $fw] Fin"
@@ -283,7 +283,7 @@ bootnext_test() {
     umountp1
     # Arranque 1: la memoria primero (como si se eligiera con F12).
     WITH_DISK=1 qemu_start uefi bootnext-1
-    wait_for bootnext-1 "1 de 2, Alpha" || { ko "[bootnext] Bootvoice no arrancó"; kill $QPID 2>/dev/null; return; }
+    wait_for bootnext-1 "1 de 2, Alpha" || { ko "[bootnext] Speech-Enabled Boot no arrancó"; kill $QPID 2>/dev/null; return; }
     sleep 3
     mon "sendkey ret"; sleep 1; mon "sendkey ret"
     wait_for bootnext-1 "pedido one-shot: /iso/alpha.iso" 30 && ok "[bootnext] pedido alpha" || ko "[bootnext] pedido"
@@ -328,7 +328,7 @@ otherdisk_test() {
             kill "$QPID" 2>/dev/null; wait "$QPID" 2>/dev/null
             continue
         fi
-        wait_for "otherdisk-$fw-1" "1 de 3, Alpha" || { ko "[otherdisk $fw] Bootvoice no arrancó"; show_log "otherdisk-$fw-1"; kill $QPID 2>/dev/null; continue; }
+        wait_for "otherdisk-$fw-1" "1 de 3, Alpha" || { ko "[otherdisk $fw] Speech-Enabled Boot no arrancó"; show_log "otherdisk-$fw-1"; kill $QPID 2>/dev/null; continue; }
         grep -aq "otra unidad .*: 1 imágenes" "$W/otherdisk-$fw-1.log" && ok "[otherdisk $fw] encontró la imagen del otro disco" || ko "[otherdisk $fw] no revisó el otro disco"
         sleep 3
         mon "sendkey down"
@@ -340,7 +340,7 @@ otherdisk_test() {
         wait_for "otherdisk-$fw-2" "MARKER_BOOTED_gamma" 180 && ok "[otherdisk $fw] arrancó gamma desde el otro disco" || { ko "[otherdisk $fw] no arrancó gamma"; show_log "otherdisk-$fw-2"; }
         wait_exit 60
         WITH_OTHER=1 qemu_start "$fw" "otherdisk-$fw-3"
-        wait_for "otherdisk-$fw-3" "decir: .*de 3, Gamma, en otra unidad" && ok "[otherdisk $fw] volvió a Bootvoice" || ko "[otherdisk $fw] no volvió a Bootvoice"
+        wait_for "otherdisk-$fw-3" "decir: .*de 3, Gamma, en otra unidad" && ok "[otherdisk $fw] volvió a Speech-Enabled Boot" || ko "[otherdisk $fw] no volvió a Speech-Enabled Boot"
         grep -a "arranque anterior falló" "$W/otherdisk-$fw-3.log"
         kill "$QPID" 2>/dev/null; wait "$QPID" 2>/dev/null
     done
@@ -361,8 +361,8 @@ for mode in $MODES; do
 
     # Arranque 1: elegir beta.
     qemu_start "$mode" "$mode-1"
-    if wait_for "$mode-1" "BOOTVOICE: 3. Disco interno"; then ok "[$mode] Bootvoice arrancó y listó las imágenes"
-    else ko "[$mode] Bootvoice no arrancó"; kill $QPID 2>/dev/null; continue; fi
+    if wait_for "$mode-1" "SEB: 3. Disco interno"; then ok "[$mode] Speech-Enabled Boot arrancó y listó las imágenes"
+    else ko "[$mode] Speech-Enabled Boot no arrancó"; kill $QPID 2>/dev/null; continue; fi
     wait_for "$mode-1" "1 de 3, Alpha" 60 && ok "[$mode] anuncia '1 de 3, Alpha'" || ko "[$mode] sin anuncio inicial"
     sleep 25   # dejar terminar la bienvenida completa (se mide el audio)
     mon "sendkey down"
@@ -381,11 +381,11 @@ for mode in $MODES; do
     wait_exit 60
     n=$(getnext); [ -z "$n" ] && ok "[$mode] grubenv limpio tras el one-shot" || ko "[$mode] grubenv='$n'"
 
-    # Arranque 3: vuelve Bootvoice, en la última imagen elegida; Escape ->
+    # Arranque 3: vuelve Speech-Enabled Boot, en la última imagen elegida; Escape ->
     # menú de Ventoy.
     qemu_start "$mode" "$mode-3"
-    if wait_for "$mode-3" "decir: .*2 de 3, Beta"; then ok "[$mode] volvió a Bootvoice, en la última elegida (Beta)"
-    else ko "[$mode] no volvió a Bootvoice en Beta"; fi
+    if wait_for "$mode-3" "decir: .*2 de 3, Beta"; then ok "[$mode] volvió a Speech-Enabled Boot, en la última elegida (Beta)"
+    else ko "[$mode] no volvió a Speech-Enabled Boot en Beta"; fi
     sleep 3
     mon "sendkey esc"
     wait_for "$mode-3" "pedido one-shot: VENTOY_MENU" 30 && ok "[$mode] Escape pide el menú de Ventoy" || ko "[$mode] Escape"

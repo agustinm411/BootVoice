@@ -1,7 +1,7 @@
-/* Bootvoice: sustituto mínimo de libpcaudio.so.0 (GPLv3).
+/* Speech-Enabled Boot: sustituto mínimo de libpcaudio.so.0 (GPLv3).
  *
  * espeak-ng depende de libpcaudio, que a su vez arrastra PulseAudio, X11,
- * systemd, etc. Bootvoice solo usa "espeak-ng --stdout" (el audio sale por
+ * systemd, etc. Speech-Enabled Boot solo usa "espeak-ng --stdout" (el audio sale por
  * aplay), así que estas funciones nunca reproducen nada: devuelven error.
  */
 #include <stddef.h>
@@ -20,4 +20,4 @@ int audio_object_write(struct audio_object *o, const void *d, size_t n)
 int audio_object_drain(struct audio_object *o) { (void)o; return 0; }
 int audio_object_flush(struct audio_object *o) { (void)o; return 0; }
 const char *audio_object_strerror(struct audio_object *o, int e)
-{ (void)o; (void)e; return "sin audio (stub de Bootvoice)"; }
+{ (void)o; (void)e; return "sin audio (stub de Speech-Enabled Boot)"; }

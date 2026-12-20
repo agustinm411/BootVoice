@@ -9,7 +9,7 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/agustinm411/bootvoice/internal/winsetup"
+	"github.com/agustinm411/speech-enabled-boot/internal/winsetup"
 )
 
 func main() {

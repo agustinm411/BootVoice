@@ -13,7 +13,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/agustinm411/bootvoice/internal/install"
+	"github.com/agustinm411/speech-enabled-boot/internal/install"
 )
 
 // Platform es lo que el instalador necesita del sistema.
@@ -46,7 +46,7 @@ type App struct {
 	In      *bufio.Reader
 	Out     io.Writer
 	Lang    string // "es" o "en"
-	Dir     string // carpeta con bootvoice.iso y ventoy_grub.cfg
+	Dir     string // carpeta con speech-enabled-boot.iso y ventoy_grub.cfg
 	Version string
 	// VolumeWait es cuánto se espera a que Windows muestre la partición de
 	// Ventoy después de instalarlo.
@@ -142,7 +142,9 @@ func (a *App) Describe(d Disk) string {
 			where = a.t("no_letter")
 		}
 		parts = append(parts, a.t("ventoy_on", ver, where))
-		if HasBootvoice(data.Root()) {
+		if install.HasLegacy(data.Root()) {
+			parts = append(parts, a.t("bv_old"))
+		} else if HasInstall(data.Root()) {
 			parts = append(parts, a.t("bv_yes"))
 		} else {
 			parts = append(parts, a.t("bv_no"))
@@ -238,7 +240,7 @@ func (a *App) findTarget(root string) (*Volume, error) {
 }
 
 func (a *App) files() (iso, cfg string, err error) {
-	iso = filepath.Join(a.Dir, "bootvoice.iso")
+	iso = filepath.Join(a.Dir, "speech-enabled-boot.iso")
 	cfg = filepath.Join(a.Dir, "ventoy_grub.cfg")
 	for _, f := range []string{iso, cfg} {
 		if _, e := os.Stat(f); e != nil {
@@ -249,7 +251,7 @@ func (a *App) files() (iso, cfg string, err error) {
 	return iso, cfg, nil
 }
 
-// Install instala Bootvoice. target vacío: se busca la memoria. force: no se
+// Install instala Speech-Enabled Boot. target vacío: se busca la memoria. force: no se
 // comprueba que target sea una memoria con Ventoy (pruebas).
 func (a *App) Install(target string, yes, force bool) error {
 	iso, cfg, err := a.files()
@@ -296,7 +298,7 @@ func (a *App) installTo(root, name, iso, cfg string) error {
 	return nil
 }
 
-// Uninstall quita Bootvoice. force: como en Install.
+// Uninstall quita Speech-Enabled Boot. force: como en Install.
 func (a *App) Uninstall(target string, yes, force bool) error {
 	var root, name string
 	if target != "" && force {
@@ -308,7 +310,7 @@ func (a *App) Uninstall(target string, yes, force bool) error {
 		}
 		root, name = v.Root(), v.Name()
 	} else {
-		v, err := a.pickVentoy(func(_ Disk, v *Volume) bool { return HasBootvoice(v.Root()) }, "no_bootvoice")
+		v, err := a.pickVentoy(func(_ Disk, v *Volume) bool { return HasInstall(v.Root()) }, "no_install")
 		if err != nil || v == nil {
 			if v == nil && err == nil {
 				a.say("cancelled")
@@ -428,7 +430,7 @@ func VentoyParams(update bool, disk int, o VentoyOpts, usb bool) string {
 	return strings.Join(p, " ")
 }
 
-// Ventoy prepara una memoria con Ventoy2Disk (VTOYCLI) e instala Bootvoice.
+// Ventoy prepara una memoria con Ventoy2Disk (VTOYCLI) e instala Speech-Enabled Boot.
 func (a *App) Ventoy(o VentoyOpts) error {
 	iso, cfg, err := a.files()
 	if err != nil {

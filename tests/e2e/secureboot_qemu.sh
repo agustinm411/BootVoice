@@ -1,13 +1,13 @@
 #!/bin/bash
-# Bootvoice — prueba con Secure Boot en QEMU (OVMF con las claves de Microsoft).
+# Speech-Enabled Boot — prueba con Secure Boot en QEMU (OVMF con las claves de Microsoft).
 #
 #  1. USB virtual con Ventoy (soporte de Secure Boot, el valor por defecto) y
-#     Bootvoice instalado.
+#     Speech-Enabled Boot instalado.
 #  2. Primer arranque: shim muestra el error de verificación y MokManager.
 #     Se registra la clave de Ventoy SOLO con teclas, en el orden que describe
 #     la guía (docs/secure-boot.md): Enter, Enter, Abajo Enter, Enter,
 #     Abajo×3 Enter, Abajo Enter, Abajo Enter, Enter.
-#  3. Tras reiniciar, Bootvoice debe arrancar y hablar con Secure Boot activo.
+#  3. Tras reiniciar, Speech-Enabled Boot debe arrancar y hablar con Secure Boot activo.
 #
 # Requiere root, qemu-system-x86, ovmf (OVMF_CODE_4M.ms.fd y OVMF_VARS_4M.ms.fd),
 # exfat-fuse, parted, python3 y una compilación previa (por defecto out/).
@@ -31,7 +31,7 @@ if [ ! -d "$W/ventoy-$VENTOY_VER" ]; then
     tar xzf "$W/ventoy.tgz" -C "$W"
 fi
 
-# Memoria con Ventoy y Bootvoice.
+# Memoria con Ventoy y Speech-Enabled Boot.
 rm -f "$W/usb.img"; truncate -s 512M "$W/usb.img"
 l=$(losetup -fP --show "$W/usb.img")
 (cd "$W/ventoy-$VENTOY_VER" && printf 'y\ny\n' | bash Ventoy2Disk.sh -I "$l" >/dev/null 2>&1)
@@ -77,8 +77,8 @@ mon "sendkey down" "sendkey down" "sendkey down" "sendkey ret"   # ENROLL_THIS_K
 mon "sendkey down" "sendkey ret"                    # Continue
 mon "sendkey down" "sendkey ret"                    # Yes
 mon "sendkey ret"                                   # Reboot
-wait_for "BOOTVOICE: memoria montada" 300 && ok "Bootvoice arrancó con Secure Boot" || ko "Bootvoice no arrancó con Secure Boot"
-wait_for "decir: .*1 de " 60 && ok "Bootvoice habla" || ko "sin anuncio"
+wait_for "SEB: memoria montada" 300 && ok "Speech-Enabled Boot arrancó con Secure Boot" || ko "Speech-Enabled Boot no arrancó con Secure Boot"
+wait_for "decir: .*1 de " 60 && ok "Speech-Enabled Boot habla" || ko "sin anuncio"
 grep -aq "prohibited by secure boot policy" "$W/sb.log" && ko "GRUB rechazó módulos (sin firma)"
 kill "$QPID" 2>/dev/null; wait "$QPID" 2>/dev/null
 echo "Trabajo en: $W"

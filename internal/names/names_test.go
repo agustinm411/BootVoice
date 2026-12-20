@@ -3,7 +3,7 @@ package names
 import (
 	"testing"
 
-	"github.com/agustinm411/bootvoice/internal/i18n"
+	"github.com/agustinm411/speech-enabled-boot/internal/i18n"
 )
 
 func TestSpoken(t *testing.T) {

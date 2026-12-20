@@ -1,5 +1,5 @@
 #!/bin/bash
-# Bootvoice — instala Bootvoice en una memoria USB que ya tiene Ventoy. GPLv3.
+# Speech-Enabled Boot — instala Speech-Enabled Boot en una memoria USB que ya tiene Ventoy. GPLv3.
 #
 # Uso:
 #   sudo scripts/install.sh /dev/sdX            (disco con Ventoy)
@@ -8,23 +8,23 @@
 #   (con una carpeta, debe ser la de una memoria con Ventoy; ver --force)
 #
 # Opciones:
-#   --from DIR    carpeta con bootvoice.iso, ventoy_grub.cfg y bootvoice (por defecto: la
+#   --from DIR    carpeta con speech-enabled-boot.iso, ventoy_grub.cfg y speech-enabled-boot (por defecto: la
 #                 carpeta de este script si los tiene, si no out/)
-#   --uninstall   quita Bootvoice y restaura la configuración anterior de Ventoy
+#   --uninstall   quita Speech-Enabled Boot y restaura la configuración anterior de Ventoy
 #   --yes         no pedir confirmación
 #   --force       con una carpeta: no comprobar que sea la partición de datos
 #                 de una memoria con Ventoy (por ejemplo, una imagen de disco
 #                 montada con un desplazamiento)
 #
 # Seguridad: no formatea nada. Solo escribe en la partición de datos de Ventoy:
-#   /bootvoice/ (imagen, estado), /ventoy/ventoy_grub.cfg, /ventoy/ventoy.json
-#   (con copia de respaldo ventoy.json.bootvoice.bak) y /bootvoice.json.
+#   /speech-enabled-boot/ (imagen, estado), /ventoy/ventoy_grub.cfg, /ventoy/ventoy.json
+#   (con copia de respaldo ventoy.json.speech-enabled-boot.bak) y /speech-enabled-boot.json.
 set -euo pipefail
 
 HERE=$(cd "$(dirname "$0")" && pwd)
 REPO=$(cd "$HERE/.." && pwd)
-# En el ZIP publicado, install.sh está junto a bootvoice.iso.
-if [ -f "$HERE/bootvoice.iso" ]; then FROM=$HERE; else FROM=$REPO/out; fi
+# En el ZIP publicado, install.sh está junto a speech-enabled-boot.iso.
+if [ -f "$HERE/speech-enabled-boot.iso" ]; then FROM=$HERE; else FROM=$REPO/out; fi
 MODE=install
 YES=0
 FORCE=0
@@ -42,10 +42,10 @@ done
 [ -n "$TARGET" ] || { sed -n '2,/^set /{/^set /!p;}' "$0"; exit 2; }
 die() { echo "Error: $*" >&2; exit 1; }
 
-BIN=$FROM/bootvoice
+BIN=$FROM/speech-enabled-boot
 [ -x "$BIN" ] || die "no se encontró $BIN (ejecute primero scripts/build.sh)"
 if [ $MODE = install ]; then
-    for f in bootvoice.iso ventoy_grub.cfg; do
+    for f in speech-enabled-boot.iso ventoy_grub.cfg; do
         [ -f "$FROM/$f" ] || die "falta $FROM/$f"
     done
     if [ -f "$FROM/SHA256SUMS" ]; then
@@ -92,7 +92,7 @@ elif [ -b "$TARGET" ]; then
     [ "$L2" = VTOYEFI ] || die "$DISK no parece tener Ventoy (la partición 2 no se llama VTOYEFI)"
     MNT=$(findmnt -n -o TARGET --source "$P1" 2>/dev/null | head -1 || true)
     if [ -z "$MNT" ]; then
-        MNT=$(mktemp -d /tmp/bootvoice-usb.XXXXXX)
+        MNT=$(mktemp -d /tmp/speech-enabled-boot-usb.XXXXXX)
         mount "$P1" "$MNT" 2>/dev/null || mount.exfat-fuse "$P1" "$MNT" 2>/dev/null \
             || die "no se pudo montar $P1"
         MOUNTED_BY_US=1
@@ -105,19 +105,19 @@ fi
 echo "Partición de datos de Ventoy: $MNT"
 if [ $YES = 0 ]; then
     if [ $MODE = install ]; then
-        read -r -p "¿Instalar Bootvoice aquí? (s/N) " r
+        read -r -p "¿Instalar Speech-Enabled Boot aquí? (s/N) " r
     else
-        read -r -p "¿Quitar Bootvoice de aquí? (s/N) " r
+        read -r -p "¿Quitar Speech-Enabled Boot de aquí? (s/N) " r
     fi
     case $r in s|S|si|sí|y|Y|yes) ;; *) echo "Cancelado."; exit 1 ;; esac
 fi
 
 if [ $MODE = install ]; then
-    "$BIN" install -target "$MNT" -iso "$FROM/bootvoice.iso" -cfg "$FROM/ventoy_grub.cfg"
+    "$BIN" install -target "$MNT" -iso "$FROM/speech-enabled-boot.iso" -cfg "$FROM/ventoy_grub.cfg"
     sync
-    echo "Bootvoice instalado. Al arrancar desde esta memoria se oirá el selector."
+    echo "Speech-Enabled Boot instalado. Al arrancar desde esta memoria se oirá el selector."
 else
     "$BIN" uninstall -target "$MNT"
     sync
-    echo "Bootvoice desinstalado. La configuración de Ventoy se restauró."
+    echo "Speech-Enabled Boot desinstalado. La configuración de Ventoy se restauró."
 fi

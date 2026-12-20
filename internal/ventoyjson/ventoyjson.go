@@ -10,13 +10,23 @@ import (
 
 const (
 	// Hook es el valor de VTOY_DEFAULT_IMAGE que hace que Ventoy ejecute
-	// ventoy_grub.cfg al arrancar. "bootvoice" llega al script como $default
+	// ventoy_grub.cfg al arrancar. "speech-enabled-boot" llega al script como $default
 	// y le permite distinguir el arranque automático de una pulsación de F6.
-	Hook      = "F6>bootvoice"
-	ImagePath = "/bootvoice/bootvoice.iso"
-	Alias     = "Bootvoice"
+	Hook      = "F6>speech-enabled-boot"
+	ImagePath = "/speech-enabled-boot/speech-enabled-boot.iso"
+	Alias     = "Speech-Enabled Boot"
 	keyDefImg = "VTOY_DEFAULT_IMAGE"
+
+	// Valores de la versión anterior, cuando el programa se llamaba
+	// Bootvoice: se reconocen como propios para migrar y desinstalar.
+	LegacyHook      = "F6>bootvoice"
+	LegacyImagePath = "/bootvoice/bootvoice.iso"
 )
+
+// IsHook indica si v es el gancho de este programa (actual o anterior).
+func IsHook(v string) bool {
+	return strings.HasPrefix(v, Hook) || strings.HasPrefix(v, LegacyHook)
+}
 
 // controlSections son las variantes del plugin "control" que admite Ventoy.
 var controlSections = []string{
@@ -51,7 +61,7 @@ func entry(k, v string) *Value {
 	return &Value{Obj: &Object{Members: []Member{{k, String(v)}}}}
 }
 
-// Install añade el gancho de Bootvoice. Devuelve los valores previos.
+// Install añade el gancho de Speech-Enabled Boot. Devuelve los valores previos.
 func Install(root *Value) (Previous, error) {
 	obj, err := rootObject(root)
 	if err != nil {
@@ -75,7 +85,7 @@ func Install(root *Value) (Previous, error) {
 			arr.Arr = append(arr.Arr, entry(keyDefImg, Hook))
 			continue
 		}
-		if !strings.HasPrefix(old, "F6>bootvoice") {
+		if !IsHook(old) {
 			prev[sec] = old
 		}
 		arr.Arr[i] = entry(keyDefImg, Hook)
@@ -89,6 +99,9 @@ func Install(root *Value) (Previous, error) {
 	if !ma.IsArr {
 		return nil, errors.New(`ventoy.json: "menu_alias" no es un arreglo`)
 	}
+	if i := aliasIndexOf(ma, LegacyImagePath); i >= 0 {
+		ma.Arr = append(ma.Arr[:i], ma.Arr[i+1:]...)
+	}
 	if aliasIndex(ma) < 0 {
 		ma.Arr = append(ma.Arr, &Value{Obj: &Object{Members: []Member{
 			{"image", String(ImagePath)}, {"alias", String(Alias)},
@@ -97,12 +110,14 @@ func Install(root *Value) (Previous, error) {
 	return prev, nil
 }
 
-func aliasIndex(ma *Value) int {
+func aliasIndex(ma *Value) int { return aliasIndexOf(ma, ImagePath) }
+
+func aliasIndexOf(ma *Value, path string) int {
 	for i, el := range ma.Arr {
 		if el.Obj == nil {
 			continue
 		}
-		if s, _ := el.Obj.Get("image").Str(); s == ImagePath {
+		if s, _ := el.Obj.Get("image").Str(); s == path {
 			return i
 		}
 	}
@@ -121,7 +136,7 @@ func Uninstall(root *Value, prev Previous) error {
 			continue
 		}
 		i, cur := findDefault(arr)
-		if i < 0 || !strings.HasPrefix(cur, "F6>bootvoice") {
+		if i < 0 || !IsHook(cur) {
 			continue
 		}
 		if old, ok := prev[sec]; ok {
@@ -134,8 +149,10 @@ func Uninstall(root *Value, prev Previous) error {
 		}
 	}
 	if ma := obj.Get("menu_alias"); ma != nil && ma.IsArr {
-		if i := aliasIndex(ma); i >= 0 {
-			ma.Arr = append(ma.Arr[:i], ma.Arr[i+1:]...)
+		for _, p := range []string{ImagePath, LegacyImagePath} {
+			if i := aliasIndexOf(ma, p); i >= 0 {
+				ma.Arr = append(ma.Arr[:i], ma.Arr[i+1:]...)
+			}
 		}
 		if len(ma.Arr) == 0 {
 			obj.Delete("menu_alias")
@@ -201,7 +218,7 @@ func Load(path string) (*Value, error) {
 
 // UpdateFile aplica fn al ventoy.json de forma segura:
 //  1. Si el JSON actual es inválido, no toca nada y devuelve error.
-//  2. Guarda una copia de respaldo (path + ".bootvoice.bak").
+//  2. Guarda una copia de respaldo (path + ".speech-enabled-boot.bak").
 //  3. Escribe en un temporal, hace fsync, lo valida y lo renombra encima.
 func UpdateFile(path string, fn func(*Value) error) error {
 	orig, err := os.ReadFile(path)
@@ -225,7 +242,7 @@ func UpdateFile(path string, fn func(*Value) error) error {
 		return fmt.Errorf("error interno al generar ventoy.json: %w", err)
 	}
 	if exists {
-		if err := writeSync(path+".bootvoice.bak", orig); err != nil {
+		if err := writeSync(path+".speech-enabled-boot.bak", orig); err != nil {
 			return fmt.Errorf("no se pudo crear el respaldo: %w", err)
 		}
 	}
@@ -234,7 +251,7 @@ func UpdateFile(path string, fn func(*Value) error) error {
 
 // WriteAtomic escribe data en path mediante temporal + fsync + rename.
 func WriteAtomic(path string, data []byte) error {
-	tmp := path + ".bootvoice.tmp"
+	tmp := path + ".speech-enabled-boot.tmp"
 	if err := writeSync(tmp, data); err != nil {
 		os.Remove(tmp)
 		return err

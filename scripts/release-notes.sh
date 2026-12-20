@@ -1,5 +1,5 @@
 #!/bin/bash
-# Bootvoice — notas de una versión (español e inglés) a partir de los CHANGELOG.
+# Speech-Enabled Boot — notas de una versión (español e inglés) a partir de los CHANGELOG.
 # Uso: scripts/release-notes.sh VERSIÓN
 set -euo pipefail
 REPO=$(cd "$(dirname "$0")/.." && pwd)
@@ -11,10 +11,10 @@ cat <<NOTES
 ## Español
 $es
 
-Instalación desde Windows: descomprima el ZIP de Windows y abra \`bootvoice.exe\`. Desde Linux: descomprima el ZIP de Linux y ejecute \`sudo ./install.sh /dev/sdX\` (memoria con Ventoy). Ver README.md.
+Instalación desde Windows: descomprima el ZIP de Windows y abra \`speech-enabled-boot.exe\`. Desde Linux: descomprima el ZIP de Linux y ejecute \`sudo ./install.sh /dev/sdX\` (memoria con Ventoy). Ver README.md.
 
 ## English
 $en
 
-Install from Windows: extract the Windows ZIP and open \`bootvoice.exe\`. From Linux: extract the Linux ZIP and run \`sudo ./install.sh /dev/sdX\` (drive with Ventoy). See README.en.md.
+Install from Windows: extract the Windows ZIP and open \`speech-enabled-boot.exe\`. From Linux: extract the Linux ZIP and run \`sudo ./install.sh /dev/sdX\` (drive with Ventoy). See README.en.md.
 NOTES

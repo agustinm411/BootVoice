@@ -5,10 +5,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/agustinm411/bootvoice/internal/config"
-	"github.com/agustinm411/bootvoice/internal/i18n"
-	"github.com/agustinm411/bootvoice/internal/images"
-	"github.com/agustinm411/bootvoice/internal/keys"
+	"github.com/agustinm411/speech-enabled-boot/internal/config"
+	"github.com/agustinm411/speech-enabled-boot/internal/i18n"
+	"github.com/agustinm411/speech-enabled-boot/internal/images"
+	"github.com/agustinm411/speech-enabled-boot/internal/keys"
 )
 
 type fakeOut struct {
@@ -30,7 +30,11 @@ type fakeAct struct {
 	ventoy  bool
 	saved   []config.Config
 	bootErr error
+	scanned []string
+	found   map[string][]images.Image
 }
+
+func (a *fakeAct) Scan(k string) []images.Image { a.scanned = append(a.scanned, k); return a.found[k] }
 
 func (a *fakeAct) Boot(p string) error        { a.booted = p; return a.bootErr }
 func (a *fakeAct) VentoyMenu() error          { a.ventoy = true; return nil }
@@ -130,7 +134,7 @@ func TestBootErrorStays(t *testing.T) {
 	s.Start()
 	s.Handle(ck(keys.Enter))
 	s.Handle(ck(keys.Enter))
-	if s.Done() || !strings.HasPrefix(out.last(), "Error") {
+	if s.Done() || !strings.HasPrefix(out.last(), "No se pudo guardar") {
 		t.Fatal(out.last())
 	}
 	s.Handle(ck(keys.Down)) // sigue funcionando
@@ -200,7 +204,7 @@ func TestIdleRepeats(t *testing.T) {
 	s, out, _ := setup(t, "/a.iso")
 	s.Start()
 	s.Idle()
-	if !strings.HasPrefix(out.last(), "Use flechas arriba") || !strings.HasSuffix(out.last(), "1 de 1, A") {
+	if !strings.HasPrefix(out.last(), "Usa las flechas arriba") || !strings.HasSuffix(out.last(), "1 de 1, A") {
 		t.Fatal(out.last())
 	}
 	s.Handle(ck(keys.Enter))
@@ -211,12 +215,167 @@ func TestIdleRepeats(t *testing.T) {
 }
 
 func TestHelp(t *testing.T) {
-	s, out, _ := setup(t, "/a.iso")
+	s, out, _ := setup(t, "/a.iso", "/b.iso")
+	s.Start()
+	s.Handle(ck(keys.Down))
 	s.Handle(ck(keys.F1))
 	h := out.last()
-	s.Handle(rk('h'))
-	if out.last() != h || !strings.HasPrefix(h, "Ayuda.") {
+	if !strings.HasPrefix(h, "Manual de usuario, ") || !strings.Contains(h, "Sección 1 de ") {
 		t.Fatal(h)
+	}
+	sec := s.help
+	// Abajo recorre los párrafos y pasa a la sección siguiente; la flecha
+	// derecha salta de sección.
+	s.Handle(ck(keys.Down))
+	want := sec[0].Paragraphs
+	if len(want) > 0 && out.last() != want[0] {
+		t.Fatal(out.last())
+	}
+	s.Handle(ck(keys.Right))
+	if !strings.HasPrefix(out.last(), "Sección 2 de ") {
+		t.Fatal(out.last())
+	}
+	s.Handle(ck(keys.Left))
+	s.Handle(ck(keys.Left))
+	if !strings.HasPrefix(out.last(), "Principio del manual.") {
+		t.Fatal(out.last())
+	}
+	s.Handle(ck(keys.End))
+	s.Handle(ck(keys.Down))
+	if !strings.HasPrefix(out.last(), "Fin del manual.") {
+		t.Fatal(out.last())
+	}
+	// Las teclas de la lista no actúan dentro del manual.
+	s.Handle(ck(keys.Enter))
+	if s.confirm {
+		t.Fatal("Enter confirmó dentro del manual")
+	}
+	// Escape cierra el manual y vuelve a la entrada en que estaba.
+	s.Handle(ck(keys.Esc))
+	if out.last() != "Manual cerrado. 2 de 2, B" || s.Done() {
+		t.Fatal(out.last())
+	}
+	// H también abre y cierra.
+	s.Handle(rk('h'))
+	s.Handle(rk('h'))
+	if out.last() != "Manual cerrado. 2 de 2, B" {
+		t.Fatal(out.last())
+	}
+}
+
+func TestHelpEveryLanguage(t *testing.T) {
+	s, out, _ := setup(t, "/a.iso")
+	for i := 0; i < 4; i++ {
+		s.Handle(rk('l'))
+		s.Handle(ck(keys.F1))
+		if len(s.help) < 2 {
+			t.Fatalf("%s: manual vacío", s.lang.Code)
+		}
+		s.Handle(ck(keys.Esc))
+	}
+	_ = out
+}
+
+func diskSetup(t *testing.T, last string) (*Selector, *fakeOut, *fakeAct) {
+	c := config.Default()
+	c.LocalDisk = false
+	c.LastDisk = last
+	s, out, act := setupCfg(t, c)
+	act.found = map[string][]images.Image{
+		VentoyDisk: {{Path: "/iso/alpha.iso"}},
+		"S123":     {{Path: images.DrivePath("u1", "/iso/gamma.iso")}},
+		AllDisks:   {{Path: "/iso/alpha.iso"}, {Path: images.DrivePath("u1", "/iso/gamma.iso")}},
+	}
+	s.SetDisks([]Disk{
+		{Key: VentoyDisk, Kind: KindVentoy, Model: "SanDisk Ultra", Size: 32_000_000_000},
+		{Key: "S123", Kind: KindInternal, Model: "Samsung SSD 970", Size: 512_110_190_592},
+	})
+	return s, out, act
+}
+
+func TestDiskChoice(t *testing.T) {
+	s, out, act := diskSetup(t, "")
+	s.Start()
+	if out.said[0] != "Speech-Enabled Boot, selector hablado de imágenes. ¿En qué disco busco las imágenes? "+
+		"Usa las flechas arriba y abajo para elegir y Enter para aceptar. H para el manual. "+
+		"1 de 3, Memoria Ventoy, SanDisk Ultra, 32 gigabytes" {
+		t.Fatal(out.said[0])
+	}
+	s.Handle(ck(keys.Down))
+	if out.last() != "2 de 3, Disco interno, Samsung SSD 970, 512 gigabytes" {
+		t.Fatal(out.last())
+	}
+	s.Handle(ck(keys.Down))
+	if out.last() != "3 de 3, Todos los discos" {
+		t.Fatal(out.last())
+	}
+	s.Handle(ck(keys.Up))
+	s.Handle(ck(keys.Enter))
+	if act.scanned[0] != "S123" || act.saved[len(act.saved)-1].LastDisk != "S123" {
+		t.Fatalf("%v", act.scanned)
+	}
+	if !strings.HasPrefix(out.last(), "Se encontró una imagen en Disco interno, Samsung SSD 970, 512 gigabytes. Usa") ||
+		!strings.Contains(out.last(), "Retroceso para cambiar de disco") || !strings.HasSuffix(out.last(), "1 de 1, Gamma, en otro disco") {
+		t.Fatal(out.last())
+	}
+	// Retroceso vuelve a la pregunta, en el disco elegido.
+	s.Handle(ck(keys.Backspace))
+	if out.last() != "¿En qué disco busco las imágenes? 2 de 3, Disco interno, Samsung SSD 970, 512 gigabytes" {
+		t.Fatal(out.last())
+	}
+	s.Handle(ck(keys.End))
+	s.Handle(ck(keys.Enter))
+	if len(s.Images()) != 2 || !strings.HasPrefix(out.last(), "Se encontraron 2 imágenes. ") {
+		t.Fatal(out.last())
+	}
+	s.Handle(ck(keys.Enter))
+	s.Handle(ck(keys.Enter))
+	if act.booted != "/iso/alpha.iso" {
+		t.Fatal(act.booted)
+	}
+}
+
+func TestDiskRemembered(t *testing.T) {
+	s, out, _ := diskSetup(t, AllDisks)
+	s.Start()
+	if !strings.HasSuffix(out.said[0], "3 de 3, Todos los discos") {
+		t.Fatal(out.said[0])
+	}
+	// Una clave que ya no está (otro equipo): se empieza por la memoria.
+	s, out, _ = diskSetup(t, "OTRO")
+	s.Start()
+	if !strings.HasSuffix(out.said[0], "1 de 3, Memoria Ventoy, SanDisk Ultra, 32 gigabytes") {
+		t.Fatal(out.said[0])
+	}
+}
+
+func TestDiskEmpty(t *testing.T) {
+	s, out, act := diskSetup(t, "")
+	act.found["S123"] = nil
+	s.Start()
+	s.Handle(ck(keys.Down))
+	s.Handle(ck(keys.Enter))
+	if !strings.HasPrefix(out.last(), "No se encontraron imágenes en este disco. Pulsa Retroceso") {
+		t.Fatal(out.last())
+	}
+	s.Handle(ck(keys.Backspace))
+	s.Handle(ck(keys.Home))
+	s.Handle(ck(keys.Enter))
+	if !strings.HasSuffix(out.last(), "1 de 1, Alpha") {
+		t.Fatal(out.last())
+	}
+}
+
+func TestOneDisk(t *testing.T) {
+	s, out, _ := setup(t, "/iso/alpha.iso")
+	s.SetDisks([]Disk{{Key: VentoyDisk, Kind: KindVentoy, Model: "Kingston", Size: 7_800_000_000}})
+	s.Start()
+	if !strings.Contains(out.said[0], "Se encontró una imagen en Memoria Ventoy, Kingston, 7,8 gigabytes.") {
+		t.Fatal(out.said[0])
+	}
+	s.Handle(ck(keys.Backspace))
+	if !strings.HasPrefix(out.last(), "Solo hay un disco") {
+		t.Fatal(out.last())
 	}
 }
 
@@ -227,11 +386,11 @@ func TestLocalDiskEntry(t *testing.T) {
 		t.Fatal(out.said[0])
 	}
 	s.Handle(ck(keys.End))
-	if out.last() != "3 de 3, Disco interno del equipo" {
+	if out.last() != "3 de 3, Arrancar desde el disco interno" {
 		t.Fatal(out.last())
 	}
 	s.Handle(ck(keys.Enter))
-	if out.last() != "¿Arrancar Disco interno del equipo? Enter para sí, Escape para no." {
+	if out.last() != "¿Arrancar Arrancar desde el disco interno? Enter para sí, Escape para no." {
 		t.Fatal(out.last())
 	}
 	s.Handle(ck(keys.Enter))
@@ -246,7 +405,7 @@ func TestLocalDiskEntry(t *testing.T) {
 func TestLocalDiskOnlyEntry(t *testing.T) {
 	s, out, act := setupCfg(t, config.Default())
 	s.Start()
-	if !strings.Contains(out.said[0], "No se encontraron") || !strings.HasSuffix(out.said[0], "1 de 1, Disco interno del equipo") {
+	if !strings.Contains(out.said[0], "No se encontraron") || !strings.HasSuffix(out.said[0], "1 de 1, Arrancar desde el disco interno") {
 		t.Fatal(out.said[0])
 	}
 	s.Idle()
@@ -281,7 +440,7 @@ func TestShiftLetters(t *testing.T) {
 		t.Fatal(out.last())
 	}
 	s.Handle(rk('h'))
-	if !strings.HasPrefix(out.last(), "Ayuda.") {
+	if !strings.HasPrefix(out.last(), "Manual de usuario") {
 		t.Fatal(out.last())
 	}
 }
@@ -349,7 +508,7 @@ func TestOtherDrive(t *testing.T) {
 	s, out, act := setup(t, "/iso/alpha.iso", p)
 	s.Start()
 	s.Handle(ck(keys.Down))
-	if out.last() != "2 de 2, Ubuntu 24.04.1 escritorio, 64 bits, en otra unidad" {
+	if out.last() != "2 de 2, Ubuntu 24.04.1 escritorio, 64 bits, en otro disco" {
 		t.Fatal(out.last())
 	}
 	s.Handle(ck(keys.Enter))

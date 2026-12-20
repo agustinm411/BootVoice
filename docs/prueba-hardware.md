@@ -1,6 +1,6 @@
 # Prueba en un equipo real
 
-Esta guía sirve para probar Bootvoice en una computadora concreta, sobre todo
+Esta guía sirve para probar Speech-Enabled Boot en una computadora concreta, sobre todo
 portátiles de 2019 en adelante. Está pensada para que una persona ciega la
 pueda seguir sola. No hace falta ver la pantalla.
 
@@ -9,7 +9,7 @@ memoria USB.
 
 ## Qué necesita
 
-- La memoria USB con Ventoy y Bootvoice instalados.
+- La memoria USB con Ventoy y Speech-Enabled Boot instalados.
 - La computadora que quiere probar, apagada.
 - Otra computadora para leer el resultado al final.
 - Saber qué tecla abre el menú de arranque de esa computadora. Las más comunes:
@@ -34,7 +34,7 @@ memoria USB.
 
 ### Si oye la voz o tonos de los parlantes
 
-Bootvoice funciona en esa computadora. Para completar la prueba:
+Speech-Enabled Boot funciona en esa computadora. Para completar la prueba:
 
 1. Pulse Flecha abajo y Flecha arriba: debe oír los nombres de las imágenes.
 2. Pulse Re Pág (Page Up) para subir el volumen y Av Pág (Page Down) para bajarlo.
@@ -46,7 +46,7 @@ anótelo: es un dato útil.
 
 ### Si oye solo pitidos del altavoz interno
 
-Hay sonido de respaldo, pero Bootvoice no encontró la tarjeta de sonido o no
+Hay sonido de respaldo, pero Speech-Enabled Boot no encontró la tarjeta de sonido o no
 la pudo usar. Espere 2 minutos más (a veces la tarjeta tarda) y luego siga con
 "Si no oye nada".
 
@@ -55,19 +55,19 @@ la pudo usar. Espere 2 minutos más (a veces la tarjeta tarda) y luego siga con
 Muchos portátiles modernos no tienen altavoz interno para pitidos, así que el
 silencio también es un resultado.
 
-1. Espere 2 minutos desde que eligió la memoria USB. En ese tiempo Bootvoice
+1. Espere 2 minutos desde que eligió la memoria USB. En ese tiempo Speech-Enabled Boot
    escribe el registro de diagnóstico en la memoria.
 2. Mantenga apretado el botón de encendido unos 5 segundos hasta que la
    computadora se apague.
 
-Puede que Bootvoice no haya llegado a arrancar (por ejemplo, si la computadora
+Puede que Speech-Enabled Boot no haya llegado a arrancar (por ejemplo, si la computadora
 arrancó desde su disco). En ese caso el registro no se escribe y la fecha del
 archivo será la de una prueba anterior.
 
 ## Enviar el resultado
 
 1. Conecte la memoria USB a otra computadora.
-2. Abra la carpeta `bootvoice` de la memoria y copie el archivo `diag.log`.
+2. Abra la carpeta `speech-enabled-boot` de la memoria y copie el archivo `diag.log`.
 3. Envíelo junto con:
    - Marca y modelo de la computadora probada.
    - Qué oyó: voz, solo pitidos, o nada.
@@ -75,7 +75,7 @@ archivo será la de una prueba anterior.
 
 `diag.log` es un archivo de texto. Contiene el modelo de la computadora, los
 dispositivos de sonido que encontró el sistema, la salida que eligió
-Bootvoice, el perfil de sonido (UCM) que aplicó y los mensajes del núcleo
+Speech-Enabled Boot, el perfil de sonido (UCM) que aplicó y los mensajes del núcleo
 sobre sonido y firmware. No contiene nombres de usuario, contraseñas ni la
 lista de imágenes de la memoria.
 

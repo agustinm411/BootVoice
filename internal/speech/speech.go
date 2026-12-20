@@ -9,11 +9,12 @@ import (
 	"os"
 	"os/exec"
 	"strconv"
+	"strings"
 	"sync"
 	"syscall"
 	"time"
 
-	"github.com/agustinm411/bootvoice/internal/selector"
+	"github.com/agustinm411/speech-enabled-boot/internal/selector"
 )
 
 // Engine implementa selector.Output.
@@ -107,7 +108,7 @@ func (e *Engine) Say(text string, cue selector.Cue) {
 	}
 	extras := e.extraDevices()
 	e.mu.Lock()
-	es := exec.Command("espeak-ng", "-v", e.voice, "-s", strconv.Itoa(e.rate), "--stdout", text)
+	es := exec.Command("espeak-ng", "-m", "-v", e.voice, "-s", strconv.Itoa(e.rate), "--stdout", Markup(text, e.voice))
 	ap := exec.Command("aplay", "-q", "-D", e.device)
 	gain := e.volume
 	e.mu.Unlock()
@@ -354,3 +355,33 @@ func (g *gainWriter) Write(p []byte) (int, error) {
 }
 
 func (g *gainWriter) Close() error { return g.w.Close() }
+
+// ProductName es el nombre del programa, que se dice siempre con la voz
+// inglesa (con la voz de otro idioma se deforma).
+const ProductName = "Speech-Enabled Boot"
+
+var xmlEscaper = strings.NewReplacer("&", "&amp;", "<", "&lt;", ">", "&gt;", `"`, "&quot;", "'", "&apos;")
+
+// Markup convierte text en SSML para espeak-ng (-m): escapa los caracteres
+// especiales de XML y, si la voz no es inglesa, marca el nombre del programa
+// para que se diga con la voz inglesa. El resto del texto se marca con la voz
+// original: sin eso, espeak-ng 1.51 no vuelve a la voz española después del
+// nombre (sí a la portuguesa y la francesa).
+func Markup(text, voice string) string {
+	lang, _, _ := strings.Cut(voice, "+")
+	if strings.HasPrefix(lang, "en") || !strings.Contains(text, ProductName) {
+		return "<speak>" + xmlEscaper.Replace(text) + "</speak>"
+	}
+	var b strings.Builder
+	b.WriteString("<speak>")
+	for i, part := range strings.Split(text, ProductName) {
+		if i > 0 {
+			b.WriteString(`<voice xml:lang="en-us">` + ProductName + `</voice>`)
+		}
+		if part != "" {
+			b.WriteString(`<voice xml:lang="` + xmlEscaper.Replace(lang) + `">` + xmlEscaper.Replace(part) + `</voice>`)
+		}
+	}
+	b.WriteString("</speak>")
+	return b.String()
+}

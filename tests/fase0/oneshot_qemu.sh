@@ -1,5 +1,5 @@
 #!/bin/bash
-# Bootvoice — Fase 0: prueba del mecanismo one-shot sobre Ventoy real en QEMU.
+# Speech-Enabled Boot — Fase 0: prueba del mecanismo one-shot sobre Ventoy real en QEMU.
 # Requiere root (losetup), qemu-system-x86, ovmf, grub-pc-bin, grub-efi-amd64-bin,
 # grub-common (grub-mkrescue, grub-editenv), xorriso, mtools, exfat-fuse, parted, curl.
 # Uso: sudo tests/fase0/oneshot_qemu.sh [directorio_de_trabajo]
@@ -26,7 +26,7 @@ menuentry "$n" { echo "MARKER_BOOTED_$n"; sleep 2; halt; }
 EOF
     grub-mkrescue -o "$W/isos/$n.iso" "$d" >/dev/null 2>&1
 }
-for n in bootvoice alpha beta; do mkiso $n; done
+for n in speech-enabled-boot alpha beta; do mkiso $n; done
 
 # 2. USB virtual con Ventoy (exFAT por defecto).
 if [ ! -d "$W/ventoy-$VENTOY_VER" ]; then
@@ -48,18 +48,18 @@ with_p1() {  # monta la partición de datos, ejecuta "$@", desmonta
     sync; umount "$W/mnt"; losetup -d "$l"; return $rc
 }
 setup_files() {
-    mkdir -p "$W/mnt/ventoy" "$W/mnt/bootvoice" "$W/mnt/iso"
-    cp "$W/isos/bootvoice.iso" "$W/mnt/bootvoice/"
+    mkdir -p "$W/mnt/ventoy" "$W/mnt/speech-enabled-boot" "$W/mnt/iso"
+    cp "$W/isos/speech-enabled-boot.iso" "$W/mnt/speech-enabled-boot/"
     cp "$W/isos/alpha.iso" "$W/isos/beta.iso" "$W/mnt/iso/"
     cp "$REPO/ventoy/ventoy_grub.cfg" "$W/mnt/ventoy/"
     cat > "$W/mnt/ventoy/ventoy.json" <<'EOF'
 { "control": [ { "VTOY_DEFAULT_IMAGE": "F6>" }, { "VTOY_MENU_TIMEOUT": "0" } ] }
 EOF
-    grub-editenv "$W/mnt/bootvoice/grubenv" create
+    grub-editenv "$W/mnt/speech-enabled-boot/grubenv" create
 }
 with_p1 setup_files
-set_next() { with_p1 grub-editenv "$W/mnt/bootvoice/grubenv" set "bv_next=$1"; }
-get_next() { with_p1 grub-editenv "$W/mnt/bootvoice/grubenv" list | sed -n 's/^bv_next=//p'; }
+set_next() { with_p1 grub-editenv "$W/mnt/speech-enabled-boot/grubenv" set "bv_next=$1"; }
+get_next() { with_p1 grub-editenv "$W/mnt/speech-enabled-boot/grubenv" list | sed -n 's/^bv_next=//p'; }
 
 boot() {  # boot bios|uefi -> imprime el marcador arrancado
     local fw=()
@@ -88,10 +88,10 @@ check() {  # check modo next esperado
 }
 
 for mode in bios uefi; do
-    check $mode ""                  bootvoice   # sin pedido: Bootvoice
+    check $mode ""                  speech-enabled-boot   # sin pedido: Speech-Enabled Boot
     check $mode "/iso/alpha.iso"    alpha       # one-shot
-    check $mode ""                  bootvoice   # vuelve a Bootvoice
-    check $mode "/iso/noexiste.iso" bootvoice   # destino inexistente: respaldo
+    check $mode ""                  speech-enabled-boot   # vuelve a Speech-Enabled Boot
+    check $mode "/iso/noexiste.iso" speech-enabled-boot   # destino inexistente: respaldo
 done
 # VENTOY_MENU se verifica a mano (el menú espera teclado): ver docs/fase0-informe.md
 echo "Trabajo en: $W"

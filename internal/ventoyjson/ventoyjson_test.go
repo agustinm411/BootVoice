@@ -113,7 +113,7 @@ func TestUpdateFileInvalidJSONUntouched(t *testing.T) {
 	if string(got) != string(bad) {
 		t.Fatal("se modificó un JSON inválido")
 	}
-	if _, err := os.Stat(p + ".bootvoice.bak"); err == nil {
+	if _, err := os.Stat(p + ".speech-enabled-boot.bak"); err == nil {
 		t.Fatal("no debía crear respaldo")
 	}
 }
@@ -125,11 +125,11 @@ func TestUpdateFileBackupAndAtomic(t *testing.T) {
 	if err := UpdateFile(p, func(v *Value) error { _, e := Install(v); return e }); err != nil {
 		t.Fatal(err)
 	}
-	bak, _ := os.ReadFile(p + ".bootvoice.bak")
+	bak, _ := os.ReadFile(p + ".speech-enabled-boot.bak")
 	if string(bak) != userJSON {
 		t.Fatal("respaldo incorrecto")
 	}
-	if _, err := os.Stat(p + ".bootvoice.tmp"); err == nil {
+	if _, err := os.Stat(p + ".speech-enabled-boot.tmp"); err == nil {
 		t.Fatal("quedó el temporal")
 	}
 	v, err := Load(p)

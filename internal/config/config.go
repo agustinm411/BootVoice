@@ -1,4 +1,4 @@
-// Package config lee y guarda bootvoice.json (raíz de la memoria USB).
+// Package config lee y guarda speech-enabled-boot.json (raíz de la memoria USB).
 //
 // Ejemplo:
 //
@@ -12,6 +12,7 @@
 //	    "hdmi_audio": true,
 //	    "other_drives": true,
 //	    "last_image": "/iso/ubuntu.iso",
+//	    "last_disk": "ventoy",
 //	    "aliases": { "/iso/win11.iso": "Windows 11 de la oficina" }
 //	}
 //
@@ -24,7 +25,7 @@ import (
 	"os"
 	"strconv"
 
-	"github.com/agustinm411/bootvoice/internal/ventoyjson"
+	"github.com/agustinm411/speech-enabled-boot/internal/ventoyjson"
 )
 
 const (
@@ -48,6 +49,9 @@ type Config struct {
 	HDMIAudio bool `json:"hdmi_audio"`
 	// OtherDrives: buscar imágenes también en las otras unidades del equipo.
 	OtherDrives bool `json:"other_drives"`
+	// LastDisk: último disco elegido al empezar ("ventoy", "all" o la clave
+	// del disco); se ofrece primero la próxima vez.
+	LastDisk string `json:"last_disk"`
 }
 
 func Default() Config {
@@ -106,7 +110,7 @@ func ventoyjsonTrimBOM(b []byte) []byte {
 }
 
 // Save guarda language, voice, rate, volume, idle_repeat_seconds,
-// local_disk_entry, remember_last, last_image, hdmi_audio y other_drives, conservando el resto del
+// local_disk_entry, remember_last, last_image, last_disk, hdmi_audio y other_drives, conservando el resto del
 // archivo (target_accessibility, de versiones anteriores, se quita). Si el archivo existente es inválido, lo reemplaza
 // (dejando copia .bak).
 func Save(path string, c Config) error {
@@ -131,6 +135,9 @@ func Save(path string, c Config) error {
 	root.Obj.Set("other_drives", &ventoyjson.Value{Raw: json.RawMessage(strconv.FormatBool(c.OtherDrives))})
 	if c.LastImage != "" || root.Obj.Get("last_image") != nil {
 		root.Obj.Set("last_image", ventoyjson.String(c.LastImage))
+	}
+	if c.LastDisk != "" || root.Obj.Get("last_disk") != nil {
+		root.Obj.Set("last_disk", ventoyjson.String(c.LastDisk))
 	}
 	if root.Obj.Get("aliases") == nil {
 		root.Obj.Set("aliases", &ventoyjson.Value{Obj: &ventoyjson.Object{}})

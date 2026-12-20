@@ -11,12 +11,12 @@ import (
 
 	"golang.org/x/sys/unix"
 
-	"github.com/agustinm411/bootvoice/internal/audio"
-	"github.com/agustinm411/bootvoice/internal/system"
+	"github.com/agustinm411/speech-enabled-boot/internal/audio"
+	"github.com/agustinm411/speech-enabled-boot/internal/system"
 )
 
-// diagLog escribe /bootvoice/diag.log en la memoria: qué hardware de sonido
-// hay y qué hizo Bootvoice con él. Sirve para pedir ayuda cuando no se oye
+// diagLog escribe /speech-enabled-boot/diag.log en la memoria: qué hardware de sonido
+// hay y qué hizo Speech-Enabled Boot con él. Sirve para pedir ayuda cuando no se oye
 // nada (una persona vidente o un desarrollador lo lee en otra computadora).
 // Se reescribe al montar la memoria y cada vez que cambia el estado del audio.
 type diagLog struct {
@@ -54,7 +54,7 @@ func (d *diagLog) write() {
 	}
 	var b bytes.Buffer
 	sec := func(title string) { fmt.Fprintf(&b, "\n== %s ==\n", title) }
-	b.WriteString("Bootvoice " + version + " — diagnóstico de sonido\n")
+	b.WriteString("Speech-Enabled Boot " + version + " — diagnóstico de sonido\n")
 	fmt.Fprintf(&b, "segundos desde el arranque: %s\n", uptime())
 	fmt.Fprintf(&b, "UEFI: %v\n", system.UEFI())
 	sec("núcleo")
@@ -79,7 +79,7 @@ func (d *diagLog) write() {
 	b.WriteString(readTrim("/proc/asound/pcm") + "\n")
 	sec("mensajes del núcleo (sonido y firmware)")
 	b.WriteString(kernelAudioLines())
-	path := filepath.Join(root, "bootvoice", "diag.log")
+	path := filepath.Join(root, "speech-enabled-boot", "diag.log")
 	_ = os.MkdirAll(filepath.Dir(path), 0o755)
 	tmp := path + ".tmp"
 	if err := os.WriteFile(tmp, b.Bytes(), 0o644); err == nil {

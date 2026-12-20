@@ -1,5 +1,5 @@
 #!/bin/sh
-# Bootvoice: init del initramfs (GPLv3)
+# Speech-Enabled Boot: init del initramfs (GPLv3)
 export PATH=/usr/sbin:/usr/bin:/sbin:/bin
 mount -t proc proc /proc
 mount -t sysfs sys /sys
@@ -38,16 +38,16 @@ fi
 # el usuario nunca queda atrapado.
 fails=0
 while :; do
-    setsid sh -c 'exec /usr/bin/bootvoice run </dev/tty1 >/dev/tty1 2>&1'
+    setsid sh -c 'exec /usr/bin/speech-enabled-boot run </dev/tty1 >/dev/tty1 2>&1'
     fails=$((fails + 1))
     beep_err
-    echo "bootvoice terminó con error ($fails)" > /dev/console
+    echo "speech-enabled-boot terminó con error ($fails)" > /dev/console
     if [ "$fails" -ge 3 ]; then
         if mountpoint -q /mnt/ventoy; then
-            /usr/bin/bootvoice set-next -target /mnt/ventoy VENTOY_MENU
+            /usr/bin/speech-enabled-boot set-next -target /mnt/ventoy VENTOY_MENU
             umount /mnt/ventoy
         fi
-        /usr/bin/bootvoice boot-next
+        /usr/bin/speech-enabled-boot boot-next
         sync
         reboot -f
     fi

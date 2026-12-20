@@ -51,3 +51,12 @@ func TestEscThenLetter(t *testing.T) {
 		t.Fatalf("%v", got)
 	}
 }
+
+func TestArrowsAndBackspace(t *testing.T) {
+	var p Parser
+	got := p.Feed([]byte("\x1b[D\x1bOC\x7f\x08"))
+	want := []Key{{Code: Left}, {Code: Right}, {Code: Backspace}, {Code: Backspace}}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("%v", got)
+	}
+}

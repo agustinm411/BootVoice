@@ -28,7 +28,7 @@ func TestScan(t *testing.T) {
 	r := t.TempDir()
 	for _, f := range []string{
 		"Zorin.iso", "iso/alpha.ISO", "iso/beta.img", "iso/notas.txt", "tools/shell.efi",
-		"ventoy/ventoy.json", "bootvoice/bootvoice.iso", ".oculto/x.iso", "iso/.y.iso",
+		"ventoy/ventoy.json", "speech-enabled-boot/speech-enabled-boot.iso", ".oculto/x.iso", "iso/.y.iso",
 		"ignorar/.ventoyignore", "ignorar/z.iso", "vm/win.vhdx", "System Volume Information/a.iso",
 	} {
 		touch(t, r, f)

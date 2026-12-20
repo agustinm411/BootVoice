@@ -30,9 +30,9 @@ var fsTypes = []struct {
 	{"btrfs", []string{""}},
 }
 
-// IsBootvoiceUSB indica si root es la partición de Ventoy con Bootvoice instalado.
-func IsBootvoiceUSB(root string) bool {
-	_, err1 := os.Stat(filepath.Join(root, "bootvoice", "bootvoice.iso"))
+// IsInstalledUSB indica si root es la partición de Ventoy con Speech-Enabled Boot instalado.
+func IsInstalledUSB(root string) bool {
+	_, err1 := os.Stat(filepath.Join(root, "speech-enabled-boot", "speech-enabled-boot.iso"))
 	_, err2 := os.Stat(filepath.Join(root, "ventoy", "ventoy_grub.cfg"))
 	return err1 == nil && err2 == nil
 }
@@ -62,20 +62,20 @@ func FindAndMount(mnt string) (string, error) {
 		if _, _, ok := mountAny(dev, mnt, unix.MS_RDONLY); !ok {
 			continue
 		}
-		found := IsBootvoiceUSB(mnt)
+		found := IsInstalledUSB(mnt)
 		unix.Unmount(mnt, 0)
 		if !found {
 			continue
 		}
 		// Es la memoria: ahora sí, lectura y escritura (ntfs3 puede
 		// necesitar "force" si Windows la dejó sucia).
-		if _, _, ok := mountAny(dev, mnt, 0); !ok || !IsBootvoiceUSB(mnt) {
+		if _, _, ok := mountAny(dev, mnt, 0); !ok || !IsInstalledUSB(mnt) {
 			unix.Unmount(mnt, 0)
 			return "", fmt.Errorf("%s: no se pudo montar para escritura", dev)
 		}
 		return dev, nil
 	}
-	return "", fmt.Errorf("no se encontró la memoria de Ventoy con Bootvoice")
+	return "", fmt.Errorf("no se encontró la memoria de Ventoy con Speech-Enabled Boot")
 }
 
 func mountAny(dev, mnt string, flags uintptr) (fs, opt string, ok bool) {

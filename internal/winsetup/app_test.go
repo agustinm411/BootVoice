@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/agustinm411/bootvoice/internal/install"
+	"github.com/agustinm411/speech-enabled-boot/internal/install"
 )
 
 const (
@@ -74,11 +74,11 @@ func systemDisk() Disk {
 		Volumes: []Volume{{Path: `\\?\Volume{c}\`, Letters: []string{`C:\`}, Offset: 101 * mib, Length: 400 * gb}}}
 }
 
-// setup crea la carpeta del programa con bootvoice.iso y ventoy_grub.cfg.
+// setup crea la carpeta del programa con speech-enabled-boot.iso y ventoy_grub.cfg.
 func setup(t *testing.T, p Platform, input string) (*App, *bytes.Buffer) {
 	t.Helper()
 	dir := t.TempDir()
-	os.WriteFile(filepath.Join(dir, "bootvoice.iso"), []byte("iso"), 0o644)
+	os.WriteFile(filepath.Join(dir, "speech-enabled-boot.iso"), []byte("iso"), 0o644)
 	os.WriteFile(filepath.Join(dir, "ventoy_grub.cfg"), []byte("# "+install.Marker+"\n"), 0o644)
 	out := &bytes.Buffer{}
 	return &App{P: p, In: bufio.NewReader(strings.NewReader(input)), Out: out, Lang: "es",
@@ -126,10 +126,10 @@ func TestInstallOne(t *testing.T) {
 	if err := a.Install("", false, false); err != nil {
 		t.Fatal(err, out)
 	}
-	if !HasBootvoice(root) {
+	if !HasInstall(root) {
 		t.Fatal("no se instaló")
 	}
-	for _, w := range []string{"Encontré una memoria con Ventoy", "Disco 1: SanDisk Ultra, 32 GB, USB, Ventoy 1.1.19 en " + root + ", sin Bootvoice", "Listo. Bootvoice quedó instalado"} {
+	for _, w := range []string{"Encontré una memoria con Ventoy", "Disco 1: SanDisk Ultra, 32 GB, USB, Ventoy 1.1.19 en " + root + ", sin Speech-Enabled Boot", "Listo. Speech-Enabled Boot quedó instalado"} {
 		if !strings.Contains(out.String(), w) {
 			t.Errorf("falta %q en:\n%s", w, out)
 		}
@@ -146,7 +146,7 @@ func TestInstallCancel(t *testing.T) {
 	if err := a.Install("", false, false); err != nil {
 		t.Fatal(err)
 	}
-	if HasBootvoice(root) || !strings.Contains(out.String(), "Cancelado") {
+	if HasInstall(root) || !strings.Contains(out.String(), "Cancelado") {
 		t.Fatalf("debió cancelar:\n%s", out)
 	}
 }
@@ -159,7 +159,7 @@ func TestInstallChooseAmongMany(t *testing.T) {
 		t.Fatal(err, out)
 	}
 	// La lista va por número de disco: 1 (Cruzer), 2 (Ultra).
-	if !HasBootvoice(r1) || HasBootvoice(r2) {
+	if !HasInstall(r1) || HasInstall(r2) {
 		t.Fatalf("se instaló en la memoria equivocada:\n%s", out)
 	}
 	if !strings.Contains(out.String(), "Encontré 2 memorias") {
@@ -185,12 +185,12 @@ func TestInstallTarget(t *testing.T) {
 	if err := a.Install(t.TempDir(), true, false); !errors.Is(err, ErrReported) {
 		t.Fatalf("un destino que no es Ventoy debe rechazarse: %v\n%s", err, out)
 	}
-	if err := a.Install(root, true, false); err != nil || !HasBootvoice(root) {
+	if err := a.Install(root, true, false); err != nil || !HasInstall(root) {
 		t.Fatal(err, out)
 	}
 	// -force: cualquier carpeta (pruebas con Wine).
 	other := t.TempDir()
-	if err := a.Install(other, true, true); err != nil || !HasBootvoice(other) {
+	if err := a.Install(other, true, true); err != nil || !HasInstall(other) {
 		t.Fatal(err, out)
 	}
 }
@@ -198,7 +198,7 @@ func TestInstallTarget(t *testing.T) {
 func TestInstallMissingFiles(t *testing.T) {
 	p := &fakePlatform{}
 	a, out := setup(t, p, "")
-	os.Remove(filepath.Join(a.Dir, "bootvoice.iso"))
+	os.Remove(filepath.Join(a.Dir, "speech-enabled-boot.iso"))
 	if err := a.Install("", false, false); !errors.Is(err, ErrReported) || !strings.Contains(out.String(), "Falta el archivo") {
 		t.Fatal(err, out)
 	}
@@ -211,16 +211,16 @@ func TestUninstall(t *testing.T) {
 	if err := a.Install(r2, true, false); err != nil {
 		t.Fatal(err)
 	}
-	// Solo la memoria con Bootvoice se ofrece: no hay que elegir.
+	// Solo la memoria con Speech-Enabled Boot se ofrece: no hay que elegir.
 	a.In = bufio.NewReader(strings.NewReader("s\n"))
 	if err := a.Uninstall("", false, false); err != nil {
 		t.Fatal(err, out)
 	}
-	if HasBootvoice(r2) || !strings.Contains(out.String(), "Bootvoice se quitó") {
+	if HasInstall(r2) || !strings.Contains(out.String(), "Speech-Enabled Boot se quitó") {
 		t.Fatal(out)
 	}
 	a.In = bufio.NewReader(strings.NewReader(""))
-	if err := a.Uninstall("", false, false); !errors.Is(err, ErrReported) || !strings.Contains(out.String(), "ninguna memoria con Bootvoice") {
+	if err := a.Uninstall("", false, false); !errors.Is(err, ErrReported) || !strings.Contains(out.String(), "ninguna memoria con Speech-Enabled Boot") {
 		t.Fatal(err, out)
 	}
 }
@@ -234,9 +234,31 @@ func TestStatus(t *testing.T) {
 	if err := a.Status(); err != nil {
 		t.Fatal(err)
 	}
-	want := "Drives found:\nDisk 1: SanDisk Ultra, 32 GB, USB, Ventoy 1.1.19 on " + root + ", without Bootvoice\nDisk 3: Kingston DataTraveler, 16.3 GB, USB, without Ventoy\n"
+	want := "Drives found:\nDisk 1: SanDisk Ultra, 32 GB, USB, Ventoy 1.1.19 on " + root + ", without Speech-Enabled Boot\nDisk 3: Kingston DataTraveler, 16.3 GB, USB, without Ventoy\n"
 	if !strings.HasSuffix(out.String(), want) {
 		t.Fatalf("got:\n%s\nwant suffix:\n%s", out, want)
+	}
+}
+
+// Una memoria con la versión anterior se anuncia como tal y la opción 1 la
+// actualiza.
+func TestStatusAndUpdateLegacy(t *testing.T) {
+	root := t.TempDir()
+	os.MkdirAll(filepath.Join(root, "bootvoice"), 0o755)
+	os.WriteFile(filepath.Join(root, "bootvoice", "bootvoice.iso"), []byte("OLD"), 0o644)
+	p := &fakePlatform{disks: []Disk{systemDisk(), ventoyDisk(1, "Ultra", root, 32*gb)}}
+	a, out := setup(t, p, "s\n")
+	if err := a.Status(); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(out.String(), "con la versión anterior, Bootvoice; la opción 1 la actualiza") {
+		t.Fatal(out.String())
+	}
+	if err := a.Install("", false, false); err != nil {
+		t.Fatal(err, out)
+	}
+	if _, err := os.Stat(filepath.Join(root, "bootvoice")); err == nil || !HasInstall(root) {
+		t.Fatal("no se actualizó la versión anterior")
 	}
 }
 
@@ -271,7 +293,7 @@ func TestVentoyFresh(t *testing.T) {
 	}
 	for _, w := range []string{"Se usará Ventoy 1.1.19", "Disco 2: Kingston DataTraveler, 32 GB, USB, sin Ventoy",
 		"Atención: se borrarán todos los datos del disco 2: Kingston DataTraveler, 32 GB.",
-		"Avance: 50 por ciento.", "Ventoy quedó instalado en el disco 2.", "Bootvoice quedó instalado"} {
+		"Avance: 50 por ciento.", "Ventoy quedó instalado en el disco 2.", "Speech-Enabled Boot quedó instalado"} {
 		if !strings.Contains(out.String(), w) {
 			t.Errorf("falta %q en:\n%s", w, out)
 		}
@@ -279,8 +301,8 @@ func TestVentoyFresh(t *testing.T) {
 	if strings.Contains(out.String(), "Disco 0") {
 		t.Error("se ofreció el disco de Windows")
 	}
-	if !HasBootvoice(root) {
-		t.Fatal("Bootvoice no se instaló después de Ventoy")
+	if !HasInstall(root) {
+		t.Fatal("Speech-Enabled Boot no se instaló después de Ventoy")
 	}
 }
 
@@ -337,7 +359,7 @@ func TestVentoyUpdate(t *testing.T) {
 	if len(p.runs) != 1 || p.runs[0] != "Ventoy2Disk.exe VTOYCLI /U /PhyDrive:1" {
 		t.Fatalf("runs: %v", p.runs)
 	}
-	if !strings.Contains(out.String(), "Este disco ya tiene Ventoy 1.1.19") || !strings.Contains(out.String(), "Ventoy quedó actualizado") || !HasBootvoice(root) {
+	if !strings.Contains(out.String(), "Este disco ya tiene Ventoy 1.1.19") || !strings.Contains(out.String(), "Ventoy quedó actualizado") || !HasInstall(root) {
 		t.Fatal(out)
 	}
 }

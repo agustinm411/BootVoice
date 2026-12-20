@@ -6,11 +6,11 @@ Ventoy's key has to be enrolled. That step is done by a program of the
 computer (MokManager) that has no speech. This guide gives the exact keys to
 do it without seeing the screen.
 
-It is done **only once per computer**. After that, Bootvoice starts and
+It is done **only once per computer**. After that, Speech-Enabled Boot starts and
 speaks as usual.
 
 If your computer does not have Secure Boot turned on, or the key was enrolled
-before, none of this is needed: Bootvoice speaks in less than a minute.
+before, none of this is needed: Speech-Enabled Boot speaks in less than a minute.
 
 ## How to know if it is needed
 
@@ -33,7 +33,7 @@ Press each key once and wait one second between keys.
 8. Press **Down Arrow** and **Enter**: "Yes".
 9. Press **Enter**: "Reboot".
 
-Wait up to a minute: Bootvoice should speak.
+Wait up to a minute: Speech-Enabled Boot should speak.
 
 ## If it does not work
 
@@ -55,7 +55,7 @@ Wait up to a minute: Bootvoice should speak.
 
 Ventoy is not signed by Microsoft, so the first boot program (shim) does not
 let it continue until its key is in the computer's list of allowed keys
-(MOK). Bootvoice itself boots through Ubuntu's signed chain (signed shim and
+(MOK). Speech-Enabled Boot itself boots through Ubuntu's signed chain (signed shim and
 GRUB, kernel signed by Canonical).
 
 The key sequence is tested in QEMU with

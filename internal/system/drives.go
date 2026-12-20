@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
+	"strconv"
 	"strings"
 
 	"golang.org/x/sys/unix"
@@ -14,6 +15,7 @@ import (
 // Drive es una partición de otra unidad (disco interno, otra memoria),
 // montada solo para lectura.
 type Drive struct {
+	Disk  string // disco al que pertenece (sda)
 	Dev   string // /dev/sda2
 	FS    string // exfat, vfat, ntfs3, ext4, xfs
 	UUID  string // en el formato de GRUB (search --fs-uuid)
@@ -111,7 +113,7 @@ func MountOthers(excludeDev, base string) []Drive {
 			os.Remove(mnt)
 			continue
 		}
-		out = append(out, Drive{Dev: dev, FS: fs, UUID: uuid, Mount: mnt})
+		out = append(out, Drive{Disk: diskOf(filepath.Base(dev)), Dev: dev, FS: fs, UUID: uuid, Mount: mnt})
 	}
 	return out
 }
@@ -172,4 +174,67 @@ func uuidFrom(b []byte, fs string) string {
 		return std(b[32:48])
 	}
 	return ""
+}
+
+// DiskInfo describe un disco físico para nombrarlo en voz alta.
+type DiskInfo struct {
+	Name  string // sda, nvme0n1
+	Key   string // identificador estable entre arranques
+	Kind  string // "internal", "usb" o "card"
+	Model string
+	Size  int64 // bytes
+}
+
+// DiskOf devuelve el disco de un dispositivo ("/dev/sdb1" -> "sdb").
+func DiskOf(dev string) string { return diskOf(filepath.Base(dev)) }
+
+// DescribeDisk lee de /sys el modelo, el tamaño, el número de serie y el tipo
+// de conexión de un disco. La clave usa el número de serie (o el WWID); si no
+// hay, el modelo y el tamaño: el nombre (sda) cambia entre arranques.
+func DescribeDisk(name string) DiskInfo {
+	base := filepath.Join(sysBlock, name)
+	read := func(rel string) string {
+		b, err := os.ReadFile(filepath.Join(base, rel))
+		if err != nil {
+			return ""
+		}
+		return strings.Join(strings.Fields(string(b)), " ")
+	}
+	d := DiskInfo{Name: name, Kind: "internal"}
+	d.Model = read("device/model")
+	if v := read("device/vendor"); v != "" && d.Model != "" && !strings.HasPrefix(strings.ToLower(d.Model), strings.ToLower(v)) && !genericVendor(v) {
+		d.Model = v + " " + d.Model
+	}
+	if n, err := strconv.ParseInt(read("size"), 10, 64); err == nil {
+		d.Size = n * 512
+	}
+	if strings.HasPrefix(name, "mmcblk") {
+		d.Kind = "card"
+		if d.Model == "" {
+			d.Model = read("device/name")
+		}
+	} else if l, err := filepath.EvalSymlinks(base); err == nil && strings.Contains(l, "/usb") {
+		d.Kind = "usb"
+	}
+	switch {
+	case read("device/serial") != "":
+		d.Key = "serial:" + read("device/serial")
+	case read("device/wwid") != "":
+		d.Key = "wwid:" + read("device/wwid")
+	case read("wwid") != "":
+		d.Key = "wwid:" + read("wwid")
+	default:
+		d.Key = fmt.Sprintf("model:%s:%d", d.Model, d.Size)
+	}
+	return d
+}
+
+// genericVendor son fabricantes que el núcleo informa para todos los discos
+// SATA ("ATA") y que no ayudan a reconocer el disco.
+func genericVendor(v string) bool {
+	switch strings.ToUpper(v) {
+	case "ATA", "GENERIC", "USB", "MASS":
+		return true
+	}
+	return false
 }

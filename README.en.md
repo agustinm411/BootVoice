@@ -1,4 +1,4 @@
-# Bootvoice
+# Speech-Enabled Boot
 
 Spoken image selector for Ventoy USB drives.
 
@@ -10,12 +10,12 @@ Ventoy lets you boot many images (ISO, IMG, VHD, WIM, EFI) from a single USB
 drive. Its menu is visual only: a blind person cannot tell which image is
 selected.
 
-Bootvoice adds a selector that speaks. When booting from the drive:
+Speech-Enabled Boot adds a selector that speaks. When booting from the drive:
 
 1. You hear a beep, then a voice with the instructions.
 2. Arrow keys move through the list of images and read each name aloud.
 3. After confirming with Enter, the computer restarts and boots that image once.
-4. On the next boot, Bootvoice comes back.
+4. On the next boot, Speech-Enabled Boot comes back.
 
 Default language: Spanish. English, Brazilian Portuguese and French are
 included, and more can be added.
@@ -37,10 +37,10 @@ If you try it, reports are very welcome: the guide
 ## Requirements
 
 - A USB drive with Ventoy (tested with Ventoy 1.1.19). On Windows, the
-  Bootvoice installer can install Ventoy on the drive.
+  Speech-Enabled Boot installer can install Ventoy on the drive.
 - An x86_64 (64-bit) computer, booting in UEFI or legacy BIOS mode.
 - To hear speech: a supported sound card (Intel HDA, USB, AC97, Intel SOF in
-  recent laptops and others). Without sound, Bootvoice uses beeps from the
+  recent laptops and others). Without sound, Speech-Enabled Boot uses beeps from the
   internal PC speaker.
 
 ## Installation
@@ -51,26 +51,26 @@ A console program, in Spanish or English depending on Windows, made to be
 used with NVDA or Narrator: short sentences, one per line, and answers with
 a number and Enter. Step-by-step guide: `docs/prueba-windows.en.md`.
 
-1. Download `bootvoice-0.0.1-windows-x86_64.zip` from the project's Releases
+1. Download `speech-enabled-boot-0.0.1-windows-x86_64.zip` from the project's Releases
    page on GitHub and extract it ("Extract All").
 2. If the drive does not have Ventoy yet: download the Ventoy ZIP for Windows
    (github.com/ventoy/Ventoy/releases) and extract it inside the
-   `bootvoice-0.0.1` folder.
-3. Open `bootvoice.exe`. Options:
-   1. Install Bootvoice on a drive that already has Ventoy.
+   `speech-enabled-boot-0.0.1` folder.
+3. Open `speech-enabled-boot.exe`. Options:
+   1. Install Speech-Enabled Boot on a drive that already has Ventoy.
    2. Prepare a drive with Ventoy (erases the drive; asks you to type ERASE)
-      and install Bootvoice. It uses Ventoy2Disk in command-line mode, and
+      and install Speech-Enabled Boot. It uses Ventoy2Disk in command-line mode, and
       Windows asks for administrator permission.
-   3. Remove Bootvoice.
+   3. Remove Speech-Enabled Boot.
    4. Show the status of the drives.
 
-Installing or removing Bootvoice needs no administrator permission and does
+Installing or removing Speech-Enabled Boot needs no administrator permission and does
 not touch other disks: only drives with the Ventoy layout. The Windows disk is
 never offered. If Windows says "Windows protected your PC" (the program is
 not signed): "More info" and "Run anyway".
 
 It also works from the command line:
-`bootvoice.exe install|uninstall|status|ventoy`, with `-target E:`, `-yes`,
+`speech-enabled-boot.exe install|uninstall|status|ventoy`, with `-target E:`, `-yes`,
 `-lang es|en`, and for `ventoy`: `-gpt`, `-nosb` (no Secure Boot), `-all`
 (also offer non-USB disks).
 
@@ -79,38 +79,38 @@ It also works from the command line:
 With the drive plugged in:
 
 1. Download the latest version's ZIP from the project's Releases page on
-   GitHub, for example `bootvoice-0.0.1-linux-x86_64.zip`, and its `.sha256` file.
+   GitHub, for example `speech-enabled-boot-0.0.1-linux-x86_64.zip`, and its `.sha256` file.
 2. Check and unzip:
 
 ```bash
-sha256sum -c bootvoice-0.0.1-linux-x86_64.zip.sha256
+sha256sum -c speech-enabled-boot-0.0.1-linux-x86_64.zip.sha256
 ```
 
 ```bash
-unzip bootvoice-0.0.1-linux-x86_64.zip
+unzip speech-enabled-boot-0.0.1-linux-x86_64.zip
 ```
 
 3. Find the drive's disk name, for example with `lsblk`.
 4. Go into the folder and run the installer:
 
 ```bash
-cd bootvoice-0.0.1
+cd speech-enabled-boot-0.0.1
 ```
 
 ```bash
 sudo ./install.sh /dev/sdX
 ```
 
-If you built Bootvoice yourself (see "Building"), run
+If you built Speech-Enabled Boot yourself (see "Building"), run
 `sudo scripts/install.sh --from out /dev/sdX` from the repository.
 
 Replace `/dev/sdX` with your drive. The installer:
 
 - Checks that the disk has Ventoy.
 - Does not format anything or delete your images.
-- Copies `bootvoice.iso` to the `/bootvoice` folder on the drive.
-- Adds to `/ventoy/ventoy.json` the line that starts Bootvoice, keeping the
-  rest of your configuration, with a backup copy (`ventoy.json.bootvoice.bak`).
+- Copies `speech-enabled-boot.iso` to the `/speech-enabled-boot` folder on the drive.
+- Adds to `/ventoy/ventoy.json` the line that starts Speech-Enabled Boot, keeping the
+  rest of your configuration, with a backup copy (`ventoy.json.speech-enabled-boot.bak`).
 - If you already had a `ventoy_grub.cfg`, it is kept as `ventoy_grub_user.cfg`
   (opened with F6 from the Ventoy menu).
 
@@ -118,17 +118,17 @@ You can also pass the folder where the drive is mounted instead of the disk.
 
 ### Uninstalling
 
-On Windows: option 3 in `bootvoice.exe`. On Linux, in the ZIP folder:
+On Windows: option 3 in `speech-enabled-boot.exe`. On Linux, in the ZIP folder:
 
 ```bash
 sudo ./install.sh --uninstall /dev/sdX
 ```
 
-Restores the previous Ventoy configuration. `bootvoice.json` is kept.
+Restores the previous Ventoy configuration. `speech-enabled-boot.json` is kept.
 
 ## Usage
 
-When booting from the drive, Bootvoice says how many images it found, the
+When booting from the drive, Speech-Enabled Boot says how many images it found, the
 instructions, and the first image, for example: "1 of 12, Ubuntu 24.04
 desktop, 64 bit".
 
@@ -136,7 +136,7 @@ desktop, 64 bit".
 
 - Up and Down arrows: move through the list and hear each image.
 - Home and End: go to the first or last image.
-- Enter: choose. Bootvoice asks "Boot X? Enter for yes, Escape for no".
+- Enter: choose. Speech-Enabled Boot asks "Boot X? Enter for yes, Escape for no".
 - A letter: jump to the next image starting with that letter.
   For H, L and R, which are commands, hold Shift and press the letter.
 - R: repeat the current image.
@@ -157,13 +157,13 @@ F1 is always help.
 
 ### Images on other drives
 
-Bootvoice also looks for images on the computer's other drives: internal
+Speech-Enabled Boot also looks for images on the computer's other drives: internal
 disks and other USB drives or disks. They are read after the ones on the
 drive, ending with "on another drive": "4 of 6, Ubuntu 24.04, on another
 drive".
 
 - File systems: NTFS, exFAT, FAT, ext4 and XFS. Drives are opened read-only:
-  Bootvoice changes nothing on them.
+  Speech-Enabled Boot changes nothing on them.
 - It looks up to four folders deep (for example `Users\Ana\Downloads`) and
   skips system folders (`Windows`, `Program Files`, `AppData`, `/usr`...). A
   partition with a `.ventoyignore` file at its root is not searched.
@@ -173,7 +173,7 @@ drive".
 - Encrypted drives (BitLocker) are not read, nor the Windows partition when
   Windows left it hibernated in a way that cannot be opened.
 
-It can be turned off with `"other_drives": false` in `bootvoice.json`.
+It can be turned off with `"other_drives": false` in `speech-enabled-boot.json`.
 
 ### Internal disk of this computer
 
@@ -186,27 +186,27 @@ on the newly installed system.
 - UEFI: looks for the Windows boot manager or a known distribution's boot
   loader on the other disks; if none is found, it hands control back to the
   computer, which goes on with its next boot option.
-- If there is nothing to boot, Bootvoice comes back.
+- If there is nothing to boot, Speech-Enabled Boot comes back.
 
-It can be removed with `"local_disk_entry": false` in `bootvoice.json`.
+It can be removed with `"local_disk_entry": false` in `speech-enabled-boot.json`.
 
 ### If the chosen boot does not work
 
 Before booting an image, the drive's boot loader clears the request in
-`/bootvoice/grubenv` and checks that it was cleared. If it cannot (for
+`/speech-enabled-boot/grubenv` and checks that it was cleared. If it cannot (for
 example, with a file system GRUB cannot write), it does not boot the image, to
-avoid a loop. Bootvoice comes back and says so when it starts.
+avoid a loop. Speech-Enabled Boot comes back and says so when it starts.
 
 ### Without sound
 
-Bootvoice is never silent: without a sound card it uses the internal PC speaker.
+Speech-Enabled Boot is never silent: without a sound card it uses the internal PC speaker.
 
 If a monitor or TV is connected through HDMI or DisplayPort, speech also
 comes out of it, besides the sound card. Intel graphics are included; with
 AMD and NVIDIA it may or may not work, depending on the computer.
 
-Many laptops have no such speaker. If a computer stays silent, Bootvoice
-leaves a report on the drive, `bootvoice/diag.log`. The guide
+Many laptops have no such speaker. If a computer stays silent, Speech-Enabled Boot
+leaves a report on the drive, `speech-enabled-boot/diag.log`. The guide
 [docs/prueba-hardware.en.md](docs/prueba-hardware.en.md) explains how to
 test a computer and send that report.
 
@@ -218,7 +218,7 @@ test a computer and send that report.
 
 ## Screen reader of the chosen system
 
-Bootvoice boots the image as it is, without changing its menus. The chosen
+Speech-Enabled Boot boots the image as it is, without changing its menus. The chosen
 system's screen reader is turned on the way that system provides. Some
 common shortcuts:
 
@@ -229,7 +229,7 @@ common shortcuts:
 
 ## Configuration
 
-The `bootvoice.json` file, at the root of the drive, stores preferences.
+The `speech-enabled-boot.json` file, at the root of the drive, stores preferences.
 Changes made with the keyboard (language, rate, volume) are saved there.
 
 ```json
@@ -254,15 +254,15 @@ Changes made with the keyboard (language, rate, volume) are saved there.
 - `idle_repeat_seconds`: seconds without keys before repeating the instructions.
   0 turns repetition off.
 - `local_disk_entry`: show the "Internal disk of this computer" entry.
-- `remember_last`: start the list at the last chosen image (Bootvoice stores
+- `remember_last`: start the list at the last chosen image (Speech-Enabled Boot stores
   it in `last_image`).
 - `other_drives`: also look for images on the other drives.
 - `hdmi_audio`: also speak through HDMI or DisplayPort when a monitor with
   sound is connected.
 - `aliases`: the name to read for each image.
 
-Bootvoice also uses the `menu_alias` entries of `ventoy.json`.
-If an image has an alias in both files, the one in `bootvoice.json` wins.
+Speech-Enabled Boot also uses the `menu_alias` entries of `ventoy.json`.
+If an image has an alias in both files, the one in `speech-enabled-boot.json` wins.
 
 ### How file names are read
 
@@ -274,14 +274,14 @@ Without an alias, the file name is turned into readable text:
 To check how a name will be read:
 
 ```bash
-out/bootvoice name -lang en my-image.iso
+out/speech-enabled-boot name -lang en my-image.iso
 ```
 
 ## Translations
 
 Texts live in `internal/i18n/lang/` (one JSON file per language).
 To add or fix a language without rebuilding, copy the file to the
-`/bootvoice/lang/` folder on the drive, for example `/bootvoice/lang/pt.json`.
+`/speech-enabled-boot/lang/` folder on the drive, for example `/speech-enabled-boot/lang/pt.json`.
 
 Each file has:
 
@@ -293,17 +293,17 @@ Each file has:
 
 ## How it works
 
-- `ventoy.json` contains `"VTOY_DEFAULT_IMAGE": "F6>bootvoice"`. This makes
+- `ventoy.json` contains `"VTOY_DEFAULT_IMAGE": "F6>speech-enabled-boot"`. This makes
   Ventoy run `/ventoy/ventoy_grub.cfg` on every boot, before its menu.
-- That file reads the `bv_next` variable from `/bootvoice/grubenv` (the same
+- That file reads the `bv_next` variable from `/speech-enabled-boot/grubenv` (the same
   format `grub-reboot` uses).
   - If an image was requested, it clears the request, checks that it was
     cleared, and boots the image.
-  - Otherwise it boots `bootvoice.iso`.
+  - Otherwise it boots `speech-enabled-boot.iso`.
   - If anything fails, the normal Ventoy menu is shown. The drive always stays bootable.
-- `bootvoice.iso` is a minimal Linux (Ubuntu 24.04 kernel and an initramfs with
+- `speech-enabled-boot.iso` is a minimal Linux (Ubuntu 24.04 kernel and an initramfs with
   busybox, ALSA and espeak-ng). The selector is written in Go.
-- On UEFI, `bootvoice.iso` boots through Ubuntu's signed chain (signed shim
+- On UEFI, `speech-enabled-boot.iso` boots through Ubuntu's signed chain (signed shim
   and GRUB, signed kernel), so it also works with Secure Boot.
 - When you choose an image, the selector writes `bv_next` and restarts.
 - On laptops with ASoC sound (Intel SOF, SoundWire) it applies the card's UCM
@@ -327,8 +327,8 @@ Go 1.24 or newer (go.dev/dl), with `go` in the `PATH`.
 scripts/build.sh
 ```
 
-Output goes to `out/`: `bootvoice.iso` (about 61 MB), `ventoy_grub.cfg`,
-`bootvoice` (Linux installer), `bootvoice.exe` (Windows installer) and
+Output goes to `out/`: `speech-enabled-boot.iso` (about 61 MB), `ventoy_grub.cfg`,
+`speech-enabled-boot` (Linux installer), `speech-enabled-boot.exe` (Windows installer) and
 `SHA256SUMS`.
 
 Ubuntu packages are downloaded from snapshot.ubuntu.com at a fixed date and
@@ -354,8 +354,8 @@ On Ubuntu 24.04 the dependencies can be installed with
    CHANGELOGs.
 
 The same action can be started by hand on any branch: it builds the ZIP
-without publishing it. `bootvoice version` shows the version, which also
-appears in `bootvoice/diag.log`.
+without publishing it. `speech-enabled-boot version` shows the version, which also
+appears in `speech-enabled-boot/diag.log`.
 
 ## Tests
 
@@ -385,8 +385,8 @@ appears in `bootvoice/diag.log`.
   mode it cannot: the drive must go first in the boot order (BIOS settings),
   or the computer starts from its internal disk after choosing an image.
 - Drive file systems tested: exFAT (Ventoy's), NTFS, FAT32 and ext4. If
-  Windows left an NTFS drive without ejecting it, Bootvoice still mounts it.
-- Installers that restart several times (Windows) come back to Bootvoice on
+  Windows left an NTFS drive without ejecting it, Speech-Enabled Boot still mounts it.
+- Installers that restart several times (Windows) come back to Speech-Enabled Boot on
   the second boot, just as Ventoy returns to its menu. To continue with the
   installed system, choose "Internal disk of this computer".
 

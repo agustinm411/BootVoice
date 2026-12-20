@@ -1,13 +1,13 @@
-// Instalador de Bootvoice para Windows (bootvoice.exe). GPLv3.
+// Instalador de Speech-Enabled Boot para Windows (speech-enabled-boot.exe). GPLv3.
 //
 // Uso:
 //
-//	bootvoice.exe                     menú (doble clic)
-//	bootvoice.exe install [-target E:] [-yes]
-//	bootvoice.exe uninstall [-target E:] [-yes]
-//	bootvoice.exe status
-//	bootvoice.exe ventoy [-gpt] [-nosb] [-all]
-//	bootvoice.exe version
+//	speech-enabled-boot.exe                     menú (doble clic)
+//	speech-enabled-boot.exe install [-target E:] [-yes]
+//	speech-enabled-boot.exe uninstall [-target E:] [-yes]
+//	speech-enabled-boot.exe status
+//	speech-enabled-boot.exe ventoy [-gpt] [-nosb] [-all]
+//	speech-enabled-boot.exe version
 //
 // Opciones comunes: -lang es|en, -pause (esperar Enter al terminar).
 // Programa de consola: mensajes cortos, uno por línea, para NVDA y el Narrador.
@@ -20,7 +20,7 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/agustinm411/bootvoice/internal/winsetup"
+	"github.com/agustinm411/speech-enabled-boot/internal/winsetup"
 )
 
 // version se fija al compilar (scripts/build.sh).
@@ -33,7 +33,7 @@ func main() {
 		cmd, args = args[0], args[1:]
 	}
 	if cmd == "version" || cmd == "--version" {
-		fmt.Println("bootvoice", version)
+		fmt.Println("speech-enabled-boot", version)
 		return
 	}
 	fs := flag.NewFlagSet(cmd, flag.ExitOnError)
@@ -74,7 +74,7 @@ func main() {
 	case "ventoy":
 		err = a.Ventoy(o)
 	default:
-		fmt.Fprintln(os.Stderr, "uso: bootvoice.exe [install|uninstall|status|ventoy|version] [-lang es|en] [-pause]")
+		fmt.Fprintln(os.Stderr, "uso: speech-enabled-boot.exe [install|uninstall|status|ventoy|version] [-lang es|en] [-pause]")
 		os.Exit(2)
 	}
 	if *pause {

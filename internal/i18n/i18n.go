@@ -1,7 +1,7 @@
 // Package i18n carga los textos de la interfaz desde archivos JSON.
 //
 // Los idiomas incluidos están en lang/*.json. La comunidad puede añadir o
-// corregir idiomas dejando archivos con el mismo formato en /bootvoice/lang
+// corregir idiomas dejando archivos con el mismo formato en /speech-enabled-boot/lang
 // de la memoria USB: se fusionan sobre los incluidos.
 package i18n
 

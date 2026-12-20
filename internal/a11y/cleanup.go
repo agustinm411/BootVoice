@@ -9,7 +9,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/agustinm411/bootvoice/internal/ventoyjson"
+	"github.com/agustinm411/speech-enabled-boot/internal/ventoyjson"
 )
 
 // Sufijos de modo que acepta Ventoy para cada plugin.

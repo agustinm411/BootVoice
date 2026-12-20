@@ -1,4 +1,4 @@
-module github.com/agustinm411/bootvoice
+module github.com/agustinm411/speech-enabled-boot
 
 go 1.24.7
 

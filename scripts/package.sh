@@ -1,14 +1,14 @@
 #!/bin/bash
-# Bootvoice — arma el ZIP de una versión a partir de una compilación. GPLv3.
+# Speech-Enabled Boot — arma el ZIP de una versión a partir de una compilación. GPLv3.
 #
 # Uso: scripts/package.sh [dir_build] [dir_destino]
 #   dir_build:   salida de scripts/build.sh (por defecto out/)
 #   dir_destino: dónde dejar el ZIP (por defecto dist/)
 #
 # Arma dos ZIP reproducibles (orden, fechas y permisos fijos, SOURCE_DATE_EPOCH):
-#   bootvoice-VERSIÓN-linux-x86_64.zip    ISO, instalador para Linux (install.sh)
-#   bootvoice-VERSIÓN-windows-x86_64.zip  ISO, instalador para Windows (bootvoice.exe)
-# Cada uno con una carpeta bootvoice-VERSIÓN/, la documentación y SHA256SUMS.
+#   speech-enabled-boot-VERSIÓN-linux-x86_64.zip    ISO, instalador para Linux (install.sh)
+#   speech-enabled-boot-VERSIÓN-windows-x86_64.zip  ISO, instalador para Windows (speech-enabled-boot.exe)
+# Cada uno con una carpeta speech-enabled-boot-VERSIÓN/, la documentación y SHA256SUMS.
 set -euo pipefail
 
 REPO=$(cd "$(dirname "$0")/.." && pwd)
@@ -16,7 +16,7 @@ OUT=${1:-$REPO/out}
 DIST=${2:-$REPO/dist}
 VERSION=$(tr -d ' \n' < "$OUT/VERSION")
 export SOURCE_DATE_EPOCH=${SOURCE_DATE_EPOCH:-$(git -C "$REPO" log -1 --format=%ct 2>/dev/null || echo 1734480000)}
-NAME=bootvoice-$VERSION
+NAME=speech-enabled-boot-$VERSION
 STAGE=$(mktemp -d)
 trap 'rm -rf "$STAGE"' EXIT
 (cd "$OUT" && sha256sum -c --quiet SHA256SUMS) || { echo "SHA256SUMS no coincide en $OUT" >&2; exit 1; }
@@ -26,20 +26,20 @@ mkdir -p "$DIST"
 stage() {
     local D=$STAGE/$1/$NAME
     mkdir -p "$D/docs"
-    cp "$OUT/bootvoice.iso" "$OUT/ventoy_grub.cfg" "$OUT/BUILDINFO" "$D/"
+    cp "$OUT/speech-enabled-boot.iso" "$OUT/ventoy_grub.cfg" "$OUT/BUILDINFO" "$D/"
     cp "$REPO/README.md" "$REPO/README.en.md" "$REPO/LICENSE" "$REPO/CHANGELOG.md" "$REPO/CHANGELOG.en.md" "$D/"
     cp "$REPO"/docs/prueba-hardware{,.en}.md "$REPO"/docs/secure-boot{,.en}.md "$D/docs/"
     case $1 in
     linux)
-        cp "$OUT/bootvoice" "$D/"
+        cp "$OUT/speech-enabled-boot" "$D/"
         cp "$REPO/scripts/install.sh" "$D/install.sh" ;;
     windows)
-        cp "$OUT/bootvoice.exe" "$D/"
+        cp "$OUT/speech-enabled-boot.exe" "$D/"
         cp "$REPO"/docs/prueba-windows{,.en}.md "$D/docs/" ;;
     esac
     find "$D" -type f -exec chmod 0644 {} +
-    [ "$1" = linux ] && chmod 0755 "$D/bootvoice" "$D/install.sh"
-    [ "$1" = windows ] && chmod 0755 "$D/bootvoice.exe"
+    [ "$1" = linux ] && chmod 0755 "$D/speech-enabled-boot" "$D/install.sh"
+    [ "$1" = windows ] && chmod 0755 "$D/speech-enabled-boot.exe"
     (cd "$D" && find . -type f ! -name SHA256SUMS | LC_ALL=C sort | sed 's|^\./||' | xargs sha256sum > SHA256SUMS)
 }
 

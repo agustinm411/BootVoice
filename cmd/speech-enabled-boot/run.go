@@ -9,18 +9,18 @@ import (
 
 	"golang.org/x/sys/unix"
 
-	"github.com/agustinm411/bootvoice/internal/a11y"
-	"github.com/agustinm411/bootvoice/internal/audio"
-	"github.com/agustinm411/bootvoice/internal/config"
-	"github.com/agustinm411/bootvoice/internal/grubenv"
-	"github.com/agustinm411/bootvoice/internal/i18n"
-	"github.com/agustinm411/bootvoice/internal/images"
-	"github.com/agustinm411/bootvoice/internal/install"
-	"github.com/agustinm411/bootvoice/internal/keys"
-	"github.com/agustinm411/bootvoice/internal/selector"
-	"github.com/agustinm411/bootvoice/internal/speech"
-	"github.com/agustinm411/bootvoice/internal/system"
-	"github.com/agustinm411/bootvoice/internal/ventoyjson"
+	"github.com/agustinm411/speech-enabled-boot/internal/a11y"
+	"github.com/agustinm411/speech-enabled-boot/internal/audio"
+	"github.com/agustinm411/speech-enabled-boot/internal/config"
+	"github.com/agustinm411/speech-enabled-boot/internal/grubenv"
+	"github.com/agustinm411/speech-enabled-boot/internal/i18n"
+	"github.com/agustinm411/speech-enabled-boot/internal/images"
+	"github.com/agustinm411/speech-enabled-boot/internal/install"
+	"github.com/agustinm411/speech-enabled-boot/internal/keys"
+	"github.com/agustinm411/speech-enabled-boot/internal/selector"
+	"github.com/agustinm411/speech-enabled-boot/internal/speech"
+	"github.com/agustinm411/speech-enabled-boot/internal/system"
+	"github.com/agustinm411/speech-enabled-boot/internal/ventoyjson"
 )
 
 const defaultMount = "/mnt/ventoy"
@@ -41,7 +41,7 @@ func (l *logger) Printf(format string, args ...any) {
 	line := fmt.Sprintf(format, args...)
 	fmt.Fprintf(os.Stdout, "%s\r\n", line)
 	if l.serial != nil {
-		fmt.Fprintf(l.serial, "BOOTVOICE: %s\r\n", line)
+		fmt.Fprintf(l.serial, "SEB: %s\r\n", line)
 	}
 }
 
@@ -51,6 +51,59 @@ type actions struct {
 	eng      *speech.Engine
 	log      *logger
 	drives   []system.Drive // otras unidades montadas
+	usbImgs  []images.Image // imágenes de la memoria Ventoy
+}
+
+// Scan busca las imágenes del disco elegido (ver selector.Actions).
+func (a *actions) Scan(key string) []images.Image {
+	var out []images.Image
+	if key == selector.VentoyDisk || key == selector.AllDisks {
+		out = append(out, a.usbImgs...)
+	}
+	for _, d := range a.drives {
+		if key != selector.AllDisks && system.DescribeDisk(d.Disk).Key != key {
+			continue
+		}
+		found, err := images.Scan(d.Mount, images.Options{Other: true, MaxDepth: 4,
+			Deadline: time.Now().Add(4 * time.Second)})
+		if err != nil {
+			a.log.Printf("%s: %v", d.Dev, err)
+		}
+		a.log.Printf("otra unidad %s (%s, %s): %d imágenes", d.Dev, d.FS, d.UUID, len(found))
+		for _, im := range found {
+			out = append(out, images.Image{Path: images.DrivePath(d.UUID, im.Path)})
+		}
+	}
+	a.log.Printf("disco elegido: %s, %d imágenes", key, len(out))
+	return out
+}
+
+// diskList arma la lista de discos para elegir: primero la memoria Ventoy,
+// después los discos internos y luego los USB y tarjetas que tengan alguna
+// partición legible.
+func diskList(usbDev string, drives []system.Drive, log *logger) []selector.Disk {
+	var out []selector.Disk
+	if usbDev != "" {
+		d := system.DescribeDisk(system.DiskOf(usbDev))
+		out = append(out, selector.Disk{Key: selector.VentoyDisk, Kind: selector.KindVentoy, Model: d.Model, Size: d.Size})
+	}
+	seen := map[string]bool{}
+	var internal, other []selector.Disk
+	for _, dr := range drives {
+		if seen[dr.Disk] {
+			continue
+		}
+		seen[dr.Disk] = true
+		d := system.DescribeDisk(dr.Disk)
+		log.Printf("disco %s: %s, %s, %d bytes, clave %s", d.Name, d.Kind, d.Model, d.Size, d.Key)
+		sd := selector.Disk{Key: d.Key, Kind: d.Kind, Model: d.Model, Size: d.Size}
+		if d.Kind == selector.KindInternal {
+			internal = append(internal, sd)
+		} else {
+			other = append(other, sd)
+		}
+	}
+	return append(append(out, internal...), other...)
 }
 
 func (a *actions) request(target string) error {
@@ -87,8 +140,8 @@ func (a *actions) Boot(path string) error {
 }
 func (a *actions) VentoyMenu() error { return a.request("VENTOY_MENU") }
 func (a *actions) SaveConfig(c config.Config) {
-	if err := config.Save(filepath.Join(a.root, "bootvoice.json"), c); err != nil {
-		a.log.Printf("no se pudo guardar bootvoice.json: %v", err)
+	if err := config.Save(filepath.Join(a.root, "speech-enabled-boot.json"), c); err != nil {
+		a.log.Printf("no se pudo guardar speech-enabled-boot.json: %v", err)
 	}
 }
 
@@ -98,7 +151,7 @@ func cmdRun(args []string) error {
 	noReboot := fs.Bool("no-reboot", false, "no reiniciar al terminar (pruebas)")
 	fs.Parse(args)
 	log := newLogger()
-	log.Printf("Bootvoice %s", version)
+	log.Printf("Speech-Enabled Boot %s", version)
 
 	// 1. Pitido inmediato y audio.
 	beeper := speech.NewBeeper()
@@ -172,26 +225,26 @@ func cmdRun(args []string) error {
 	diag.SetRoot(*root)
 
 	// 3. Configuración, idiomas e imágenes.
-	cfg, err := config.Load(filepath.Join(*root, "bootvoice.json"))
+	cfg, err := config.Load(filepath.Join(*root, "speech-enabled-boot.json"))
 	if err != nil {
-		log.Printf("bootvoice.json inválido, se usan valores por defecto: %v", err)
+		log.Printf("speech-enabled-boot.json inválido, se usan valores por defecto: %v", err)
 	}
 	if cfg.HDMIAudio {
 		eng.SetExtra(audio.HDMIOutputs)
 	}
-	if c, err := i18n.Load(filepath.Join(*root, "bootvoice", "lang")); err == nil {
+	if c, err := i18n.Load(filepath.Join(*root, "speech-enabled-boot", "lang")); err == nil {
 		cat = c
 	}
 	// Si el pedido anterior sigue en grubenv, GRUB no pudo borrarlo (save_env
 	// falla en esta memoria) y por seguridad no arrancó la imagen.
 	staleNext, grubErr := "", ""
-	if env, err := grubenv.Load(filepath.Join(*root, "bootvoice", "grubenv")); err == nil {
+	if env, err := grubenv.Load(filepath.Join(*root, "speech-enabled-boot", "grubenv")); err == nil {
 		staleNext = env.Get("bv_next")
 		grubErr = env.Get("bv_err")
 	}
 	if grubErr != "" {
 		log.Printf("aviso: el arranque anterior falló: %s", grubErr)
-		if err := grubenv.Update(filepath.Join(*root, "bootvoice", "grubenv"), func(e *grubenv.Env) { e.Set("bv_err", "") }); err != nil {
+		if err := grubenv.Update(filepath.Join(*root, "speech-enabled-boot", "grubenv"), func(e *grubenv.Env) { e.Set("bv_err", "") }); err != nil {
 			log.Printf("no se pudo borrar bv_err: %v", err)
 		}
 	}
@@ -211,7 +264,7 @@ func cmdRun(args []string) error {
 	if err != nil {
 		log.Printf("ventoy.json ilegible: %v", err)
 	}
-	imgs, err := images.Scan(*root, images.Options{
+	usbImgs, err := images.Scan(*root, images.Options{
 		UEFI:       system.UEFI(),
 		SearchRoot: ventoyjson.ControlValue(vj, "VTOY_DEFAULT_SEARCH_ROOT"),
 	})
@@ -219,27 +272,18 @@ func cmdRun(args []string) error {
 		log.Printf("error al buscar imágenes: %v", err)
 	}
 
-	// Imágenes de otras unidades (discos internos, otras memorias).
+	// Otras unidades (discos internos, otras memorias), montadas solo para
+	// lectura. Solo en UEFI: en BIOS antiguo Ventoy no llega a arrancar una
+	// imagen de otro disco (probado en QEMU con Ventoy 1.1.19).
 	var drives []system.Drive
-	// Solo en UEFI: en BIOS antiguo Ventoy no llega a arrancar una imagen de
-	// otro disco (probado en QEMU con Ventoy 1.1.19).
 	if cfg.OtherDrives && usbDev != "" && system.UEFI() {
 		drives = system.MountOthers(usbDev, "/mnt/otras")
-		for _, d := range drives {
-			found, err := images.Scan(d.Mount, images.Options{Other: true, MaxDepth: 4,
-				Deadline: time.Now().Add(4 * time.Second)})
-			if err != nil {
-				log.Printf("%s: %v", d.Dev, err)
-			}
-			log.Printf("otra unidad %s (%s, %s): %d imágenes", d.Dev, d.FS, d.UUID, len(found))
-			for _, im := range found {
-				imgs = append(imgs, images.Image{Path: images.DrivePath(d.UUID, im.Path)})
-			}
-		}
 	}
+	disks := diskList(usbDev, drives, log)
 
-	act := &actions{root: *root, noReboot: *noReboot, eng: eng, log: log, drives: drives}
-	sel := selector.New(cat, cfg, imgs, ventoyjson.Aliases(vj), eng, act)
+	act := &actions{root: *root, noReboot: *noReboot, eng: eng, log: log, drives: drives, usbImgs: usbImgs}
+	sel := selector.New(cat, cfg, usbImgs, ventoyjson.Aliases(vj), eng, act)
+	sel.SetDisks(disks)
 	if staleNext != "" {
 		sel.SetNotice("oneshot_failed")
 	} else if grubErr != "" {

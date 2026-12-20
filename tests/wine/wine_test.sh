@@ -1,10 +1,10 @@
 #!/bin/bash
 # shellcheck disable=SC2034  # las variables se usan dentro de check (eval)
-# Bootvoice — pruebas del instalador de Windows con Wine. GPLv3.
+# Speech-Enabled Boot — pruebas del instalador de Windows con Wine. GPLv3.
 #
 # Uso: tests/wine/wine_test.sh [dir_build]   (por defecto out/)
 #
-# Comprueba, con bootvoice.exe real bajo Wine: versión, estado, instalación y
+# Comprueba, con speech-enabled-boot.exe real bajo Wine: versión, estado, instalación y
 # desinstalación en una carpeta (rutas de Windows; el resultado debe ser igual
 # al del instalador de Linux) y la capa de Windows (ShellExecuteEx con
 # "runas", espera y avance) con un Ventoy2Disk.exe falso.
@@ -31,31 +31,31 @@ wine wineboot -i >/dev/null 2>&1
 
 APP=$W/app
 mkdir -p "$APP"
-cp "$OUT/bootvoice.exe" "$OUT/bootvoice.iso" "$OUT/ventoy_grub.cfg" "$APP/"
+cp "$OUT/speech-enabled-boot.exe" "$OUT/speech-enabled-boot.iso" "$OUT/ventoy_grub.cfg" "$APP/"
 (cd "$REPO" && GOOS=windows GOARCH=amd64 go build -o "$W/probe.exe" ./tests/wine/probe &&
     GOOS=windows GOARCH=amd64 go build -ldflags -H=windowsgui -o "$W/Ventoy2Disk.exe" ./tests/wine/fakev2d) || exit 1
 
 cd "$APP" || exit 1
-v=$(wine bootvoice.exe version | tr -d '\r')
-check "versión ($v)" '[ "$v" = "bootvoice $(cat "$OUT/VERSION")" ]'
-s=$(printf '' | wine bootvoice.exe status -lang es | tr -d '\r')
+v=$(wine speech-enabled-boot.exe version | tr -d '\r')
+check "versión ($v)" '[ "$v" = "speech-enabled-boot $(cat "$OUT/VERSION")" ]'
+s=$(printf '' | wine speech-enabled-boot.exe status -lang es | tr -d '\r')
 check "estado sin memorias" 'grep -q "No hay memorias USB" <<<"$s"'
 
 # Instalación en una carpeta, comparada con el instalador de Linux.
 mk() { rm -rf "$1"; mkdir -p "$1/ventoy"; echo '{"control":[{"VTOY_DEFAULT_SEARCH_ROOT":"/iso"}]}' > "$1/ventoy/ventoy.json"; }
 mk "$W/win"; mk "$W/lin"
-o=$(printf 's\n' | wine bootvoice.exe install -target "$(winpath "$W/win")" -force -lang es | tr -d '\r')
-check "instalar (Windows)" 'grep -q "Listo. Bootvoice quedó instalado" <<<"$o"'
-"$OUT/bootvoice" install -target "$W/lin" -iso "$OUT/bootvoice.iso" -cfg "$OUT/ventoy_grub.cfg" >/dev/null
+o=$(printf 's\n' | wine speech-enabled-boot.exe install -target "$(winpath "$W/win")" -force -lang es | tr -d '\r')
+check "instalar (Windows)" 'grep -q "Listo. Speech-Enabled Boot quedó instalado" <<<"$o"'
+"$OUT/speech-enabled-boot" install -target "$W/lin" -iso "$OUT/speech-enabled-boot.iso" -cfg "$OUT/ventoy_grub.cfg" >/dev/null
 check "mismo resultado que en Linux" 'diff -r "$W/lin" "$W/win" >/dev/null'
-check "grubenv de 1024 bytes sin CR" '[ "$(stat -c %s "$W/win/bootvoice/grubenv")" = 1024 ] && ! grep -q $'"'"'\r'"'"' "$W/win/bootvoice/grubenv"'
-o=$(printf 'n\n' | wine bootvoice.exe uninstall -target "$(winpath "$W/win")" -force -lang en | tr -d '\r')
-check "desinstalar: otra respuesta cancela" 'grep -q "Cancelled" <<<"$o" && [ -f "$W/win/bootvoice/bootvoice.iso" ]'
-o=$(printf 'y\n' | wine bootvoice.exe uninstall -target "$(winpath "$W/win")" -force -lang en | tr -d '\r')
-"$OUT/bootvoice" uninstall -target "$W/lin" >/dev/null
-check "desinstalar (Windows)" 'grep -q "Bootvoice was removed" <<<"$o" && [ ! -e "$W/win/bootvoice" ]'
+check "grubenv de 1024 bytes sin CR" '[ "$(stat -c %s "$W/win/speech-enabled-boot/grubenv")" = 1024 ] && ! grep -q $'"'"'\r'"'"' "$W/win/speech-enabled-boot/grubenv"'
+o=$(printf 'n\n' | wine speech-enabled-boot.exe uninstall -target "$(winpath "$W/win")" -force -lang en | tr -d '\r')
+check "desinstalar: otra respuesta cancela" 'grep -q "Cancelled" <<<"$o" && [ -f "$W/win/speech-enabled-boot/speech-enabled-boot.iso" ]'
+o=$(printf 'y\n' | wine speech-enabled-boot.exe uninstall -target "$(winpath "$W/win")" -force -lang en | tr -d '\r')
+"$OUT/speech-enabled-boot" uninstall -target "$W/lin" >/dev/null
+check "desinstalar (Windows)" 'grep -q "Speech-Enabled Boot was removed" <<<"$o" && [ ! -e "$W/win/speech-enabled-boot" ]'
 check "desinstalar: igual que en Linux" 'diff -r "$W/lin" "$W/win" >/dev/null'
-o=$(printf '' | wine bootvoice.exe ventoy -lang es | tr -d '\r')
+o=$(printf '' | wine speech-enabled-boot.exe ventoy -lang es | tr -d '\r')
 check "preparar sin Ventoy2Disk.exe" 'grep -q "Falta Ventoy2Disk.exe" <<<"$o"'
 
 # Capa de Windows: ShellExecuteEx "runas", espera y avance.

@@ -69,3 +69,41 @@ func TestOtherCandidates(t *testing.T) {
 		}
 	}
 }
+
+func TestDescribeDisk(t *testing.T) {
+	r := t.TempDir()
+	sysBlock = filepath.Join(r, "class")
+	defer func() { sysBlock = "/sys/class/block" }()
+	os.MkdirAll(sysBlock, 0o755)
+	mk := func(path, name string, files map[string]string) {
+		d := filepath.Join(r, "devices", path)
+		os.MkdirAll(filepath.Join(d, "device"), 0o755)
+		for f, v := range files {
+			os.WriteFile(filepath.Join(d, f), []byte(v), 0o644)
+		}
+		os.Symlink(d, filepath.Join(sysBlock, name))
+	}
+	mk("pci0000:00/ata1/host0/block/sda", "sda", map[string]string{
+		"size": "1000215216\n", "device/model": "Samsung SSD 870 EVO 500GB\n", "device/vendor": "ATA     \n",
+		"device/wwid": "t10.ATA     Samsung SSD 870  S62ANJ0R\n"})
+	mk("pci0000:00/usb2/2-1/host6/block/sdb", "sdb", map[string]string{
+		"size": "62521344\n", "device/model": "Ultra\n", "device/vendor": "SanDisk \n"})
+	mk("pci0000:00/nvme/nvme0/nvme0n1", "nvme0n1", map[string]string{
+		"size": "1953525168\n", "device/model": "WD Blue SN570 1TB\n", "device/serial": "  22123F800123  \n"})
+	mk("pci0000:00/mmc0/mmc0:0001/block/mmcblk0", "mmcblk0", map[string]string{
+		"size": "31116288\n", "device/name": "SD32G\n"})
+
+	for _, c := range []struct {
+		name string
+		want DiskInfo
+	}{
+		{"sda", DiskInfo{Name: "sda", Key: "wwid:t10.ATA Samsung SSD 870 S62ANJ0R", Kind: "internal", Model: "Samsung SSD 870 EVO 500GB", Size: 512110190592}},
+		{"sdb", DiskInfo{Name: "sdb", Key: "model:SanDisk Ultra:32010928128", Kind: "usb", Model: "SanDisk Ultra", Size: 32010928128}},
+		{"nvme0n1", DiskInfo{Name: "nvme0n1", Key: "serial:22123F800123", Kind: "internal", Model: "WD Blue SN570 1TB", Size: 1000204886016}},
+		{"mmcblk0", DiskInfo{Name: "mmcblk0", Key: "model:SD32G:15931539456", Kind: "card", Model: "SD32G", Size: 15931539456}},
+	} {
+		if got := DescribeDisk(c.name); got != c.want {
+			t.Errorf("%s:\n got %+v\nwant %+v", c.name, got, c.want)
+		}
+	}
+}

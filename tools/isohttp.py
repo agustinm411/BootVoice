@@ -33,7 +33,7 @@ class RemoteISO:
             return self.cache[key]
         req = urllib.request.Request(self.url, headers={
             "Range": "bytes=%d-%d" % (off, off + n - 1),
-            "User-Agent": "bootvoice-research"})
+            "User-Agent": "speech-enabled-boot-research"})
         with urllib.request.urlopen(req) as r:
             data = r.read()
         self.cache[key] = data

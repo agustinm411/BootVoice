@@ -1,14 +1,14 @@
-// Bootvoice: selector hablado de imágenes para Ventoy. GPLv3.
+// Speech-Enabled Boot: selector hablado de imágenes para Ventoy. GPLv3.
 //
 // Uso:
 //
-//	bootvoice run [-root DIR] [-no-reboot]   selector (dentro de bootvoice.iso)
-//	bootvoice install -target DIR -iso F -cfg F
-//	bootvoice uninstall -target DIR
-//	bootvoice set-next -target DIR RUTA      pedido one-shot manual
-//	bootvoice boot-next                      el próximo arranque vuelve a esta memoria (UEFI)
-//	bootvoice name ARCHIVO...                muestra cómo se leerá cada nombre
-//	bootvoice version                        versión
+//	speech-enabled-boot run [-root DIR] [-no-reboot]   selector (dentro de speech-enabled-boot.iso)
+//	speech-enabled-boot install -target DIR -iso F -cfg F
+//	speech-enabled-boot uninstall -target DIR
+//	speech-enabled-boot set-next -target DIR RUTA      pedido one-shot manual
+//	speech-enabled-boot boot-next                      el próximo arranque vuelve a esta memoria (UEFI)
+//	speech-enabled-boot name ARCHIVO...                muestra cómo se leerá cada nombre
+//	speech-enabled-boot version                        versión
 package main
 
 import (
@@ -16,10 +16,10 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/agustinm411/bootvoice/internal/a11y"
-	"github.com/agustinm411/bootvoice/internal/i18n"
-	"github.com/agustinm411/bootvoice/internal/install"
-	"github.com/agustinm411/bootvoice/internal/names"
+	"github.com/agustinm411/speech-enabled-boot/internal/a11y"
+	"github.com/agustinm411/speech-enabled-boot/internal/i18n"
+	"github.com/agustinm411/speech-enabled-boot/internal/install"
+	"github.com/agustinm411/speech-enabled-boot/internal/names"
 )
 
 // version se fija al compilar (scripts/build.sh, archivo VERSION).
@@ -31,7 +31,7 @@ func main() {
 	}
 	switch os.Args[1] {
 	case "version", "--version", "-version", "-v":
-		fmt.Println("bootvoice", version)
+		fmt.Println("speech-enabled-boot", version)
 		return
 	}
 	var err error
@@ -41,8 +41,8 @@ func main() {
 	case "install":
 		fs := flag.NewFlagSet("install", flag.ExitOnError)
 		target := fs.String("target", "", "punto de montaje de la partición de datos de Ventoy")
-		iso := fs.String("iso", "bootvoice.iso", "imagen de Bootvoice")
-		cfg := fs.String("cfg", "ventoy_grub.cfg", "ventoy_grub.cfg de Bootvoice")
+		iso := fs.String("iso", "speech-enabled-boot.iso", "imagen de Speech-Enabled Boot")
+		cfg := fs.String("cfg", "ventoy_grub.cfg", "ventoy_grub.cfg de Speech-Enabled Boot")
 		fs.Parse(os.Args[2:])
 		need(*target)
 		if w := install.CheckFS(*target); w != "" {
@@ -83,7 +83,7 @@ func main() {
 		usage()
 	}
 	if err != nil {
-		fmt.Fprintln(os.Stderr, "bootvoice:", err)
+		fmt.Fprintln(os.Stderr, "speech-enabled-boot:", err)
 		os.Exit(1)
 	}
 }
@@ -96,12 +96,12 @@ func need(s string) {
 
 func usage() {
 	fmt.Fprintln(os.Stderr, `uso:
-  bootvoice run [-root DIR] [-no-reboot]
-  bootvoice install -target DIR -iso bootvoice.iso -cfg ventoy_grub.cfg
-  bootvoice uninstall -target DIR
-  bootvoice set-next -target DIR /ruta/imagen.iso
-  bootvoice boot-next
-  bootvoice name [-lang es] ARCHIVO...
-  bootvoice version`)
+  speech-enabled-boot run [-root DIR] [-no-reboot]
+  speech-enabled-boot install -target DIR -iso speech-enabled-boot.iso -cfg ventoy_grub.cfg
+  speech-enabled-boot uninstall -target DIR
+  speech-enabled-boot set-next -target DIR /ruta/imagen.iso
+  speech-enabled-boot boot-next
+  speech-enabled-boot name [-lang es] ARCHIVO...
+  speech-enabled-boot version`)
 	os.Exit(2)
 }

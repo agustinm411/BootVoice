@@ -7,7 +7,7 @@ import (
 
 	"golang.org/x/sys/unix"
 
-	"github.com/agustinm411/bootvoice/internal/selector"
+	"github.com/agustinm411/speech-enabled-boot/internal/selector"
 )
 
 const kiocsound = 0x4B2F // ioctl de la consola de Linux: tono del altavoz interno

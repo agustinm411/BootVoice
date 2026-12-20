@@ -1,5 +1,5 @@
 #!/bin/bash
-# Bootvoice — construye bootvoice.iso (BIOS + UEFI, x86_64). GPLv3.
+# Speech-Enabled Boot — construye speech-enabled-boot.iso (BIOS + UEFI, x86_64). GPLv3.
 #
 # Requisitos (Ubuntu/Debian): go (>= 1.24), gcc, curl, zstd, cpio, kmod,
 #   grub-common, grub-pc-bin, grub-efi-amd64-bin, xorriso, mtools, dosfstools, binutils,
@@ -18,7 +18,7 @@ CACHE=${CACHE:-$OUT/cache}
 LOCK=$REPO/build/packages.lock
 # Versión: archivo VERSION (en una publicación, el workflow comprueba que
 # coincida con la etiqueta vX.Y.Z).
-VERSION=${BOOTVOICE_VERSION:-$(tr -d ' \n' < "$REPO/VERSION")}
+VERSION=${SEB_VERSION:-$(tr -d ' \n' < "$REPO/VERSION")}
 export SOURCE_DATE_EPOCH=${SOURCE_DATE_EPOCH:-$(git -C "$REPO" log -1 --format=%ct 2>/dev/null || echo 1734480000)}
 export TZ=UTC LC_ALL=C
 # Las herramientas del sistema (paquetes de Ubuntu) van primero en PATH: el
@@ -79,10 +79,10 @@ done
 # Selector (Go, estático)
 log "Compilando el selector"
 (cd "$REPO" && CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -buildvcs=false \
-    -ldflags="-s -w -buildid= -X main.version=$VERSION" -o "$ROOT/usr/bin/bootvoice" ./cmd/bootvoice)
+    -ldflags="-s -w -buildid= -X main.version=$VERSION" -o "$ROOT/usr/bin/speech-enabled-boot" ./cmd/speech-enabled-boot)
 # Instalador para Windows (programa de consola).
 (cd "$REPO" && CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -trimpath -buildvcs=false \
-    -ldflags="-s -w -buildid= -X main.version=$VERSION" -o "$WORK/bootvoice.exe" ./cmd/bootvoice-win)
+    -ldflags="-s -w -buildid= -X main.version=$VERSION" -o "$WORK/speech-enabled-boot.exe" ./cmd/speech-enabled-boot-win)
 
 # espeak-ng, aplay, amixer + bibliotecas
 install -m 0755 "$DEBX/usr/bin/espeak-ng" "$DEBX/usr/bin/aplay" "$DEBX/usr/bin/amixer" "$DEBX/usr/bin/alsaucm" "$ROOT/usr/bin/"
@@ -176,7 +176,7 @@ install -m 0644 "$REPO/build/grub.cfg" "$ISO/boot/grub/grub.cfg"
 cp "$REPO/LICENSE" "$ISO/LICENSE.txt"
 
 # ---------------------------------------------------------------- ISO
-log "Generando bootvoice.iso"
+log "Generando speech-enabled-boot.iso"
 find "$ISO" -exec touch -h -d "@$SOURCE_DATE_EPOCH" {} +
 # grub-mkrescue incrusta un UUID tomado de la hora actual (nombre de
 # /.disk/*.uuid, buscado desde eltorito.img): hora congelada con faketime.
@@ -188,8 +188,8 @@ if command -v faketime >/dev/null; then
 else
     echo "aviso: sin faketime la ISO no será idéntica byte a byte entre compilaciones" >&2
 fi
-"${MKRESCUE[@]}" -o "$OUT/bootvoice.iso" "$ISO" -- \
-    -volid BOOTVOICE -volume_date all_file_dates "=$SOURCE_DATE_EPOCH" \
+"${MKRESCUE[@]}" -o "$OUT/speech-enabled-boot.iso" "$ISO" -- \
+    -volid SPEECH_BOOT -volume_date all_file_dates "=$SOURCE_DATE_EPOCH" \
     -volume_date uuid "$(date -u -d "@$SOURCE_DATE_EPOCH" +%Y%m%d%H%M%S00)" >/dev/null 2>&1
 
 # UEFI con Secure Boot: grub-mkrescue pone un GRUB sin firmar, que con Secure
@@ -208,13 +208,13 @@ touch -d "@$SOURCE_DATE_EPOCH" "$EFIB"/*
 # Hora congelada (sin "@"): mtools anota la hora de creación de cada archivo.
 FT=(); command -v faketime >/dev/null && FT=(faketime -f "$(date -u -d "@$SOURCE_DATE_EPOCH" '+%Y-%m-%d %H:%M:%S')")
 rm -f "$WORK/efi.img"
-mkfs.vfat -C -i B00710CE -n BOOTVOICE --invariant "$WORK/efi.img" 6144 >/dev/null
+mkfs.vfat -C -i B00710CE -n SPEECH_BOOT --invariant "$WORK/efi.img" 6144 >/dev/null
 "${FT[@]}" env MTOOLS_SKIP_CHECK=1 mmd -i "$WORK/efi.img" ::/EFI ::/EFI/BOOT
 "${FT[@]}" env MTOOLS_SKIP_CHECK=1 mcopy -m -i "$WORK/efi.img" "$EFIB"/bootx64.efi "$EFIB"/grubx64.efi "$EFIB"/mmx64.efi ::/EFI/BOOT/
 touch -d "@$SOURCE_DATE_EPOCH" "$WORK/efi.img"
 # Se rehace la ISO con el árbol de grub-mkrescue (BIOS: eltorito.img y módulos)
 # y la parte UEFI nueva. Mismas opciones que grub-mkrescue, sin la parte de Mac.
-mv "$OUT/bootvoice.iso" "$WORK/mkrescue.iso"
+mv "$OUT/speech-enabled-boot.iso" "$WORK/mkrescue.iso"
 TREE=$WORK/isotree
 rm -rf "$TREE"
 xorriso -osirrox on -indev "$WORK/mkrescue.iso" -extract / "$TREE" >/dev/null 2>&1
@@ -223,21 +223,21 @@ rm -rf "$TREE/boot.catalog" "$TREE/System" "$TREE/mach_kernel" "$TREE/efi.img"
 install -m 0644 "$EFIB/bootx64.efi" "$EFIB/grubx64.efi" "$EFIB/mmx64.efi" "$TREE/efi/boot/"
 install -m 0644 "$WORK/efi.img" "$TREE/efi.img"
 find "$TREE" -exec touch -h -d "@$SOURCE_DATE_EPOCH" {} +
-xorriso -as mkisofs -graft-points -r -volid BOOTVOICE \
+xorriso -as mkisofs -graft-points -r -volid SPEECH_BOOT \
     --modification-date="$(date -u -d "@$SOURCE_DATE_EPOCH" +%Y%m%d%H%M%S00)" \
     -b boot/grub/i386-pc/eltorito.img -no-emul-boot -boot-load-size 4 -boot-info-table \
     --grub2-boot-info --grub2-mbr /usr/lib/grub/i386-pc/boot_hybrid.img \
     --efi-boot efi.img -efi-boot-part --efi-boot-image --protective-msdos-label \
     --sort-weight 0 / --sort-weight 1 /boot \
-    -o "$OUT/bootvoice.iso" "$TREE" -- \
+    -o "$OUT/speech-enabled-boot.iso" "$TREE" -- \
     -volume_date all_file_dates "=$SOURCE_DATE_EPOCH" >/dev/null 2>&1
 ELTORITO_SUM=$(sha256sum < "$TREE/boot/grub/i386-pc/eltorito.img" | cut -c1-64)
 (cd "$TREE" && find . -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum) > "$WORK/isotree.manifest"
 rm -rf "$WORK/mkrescue.iso" "$TREE"
 
 cp "$REPO/ventoy/ventoy_grub.cfg" "$OUT/ventoy_grub.cfg"
-cp "$ROOT/usr/bin/bootvoice" "$OUT/bootvoice"   # para el instalador (x86_64)
-cp "$WORK/bootvoice.exe" "$OUT/bootvoice.exe"   # instalador para Windows
+cp "$ROOT/usr/bin/speech-enabled-boot" "$OUT/speech-enabled-boot"   # para el instalador (x86_64)
+cp "$WORK/speech-enabled-boot.exe" "$OUT/speech-enabled-boot.exe"   # instalador para Windows
 echo "$VERSION" > "$OUT/VERSION"
 # Entorno de compilación: herramientas del sistema cuyo resultado entra en la
 # ISO (GRUB para BIOS, xorriso, zstd, cpio, mtools...). Con las mismas
@@ -263,8 +263,8 @@ echo "$VERSION" > "$OUT/VERSION"
     echo "sha256 efi.img: $(sha256sum < "$WORK/efi.img" | cut -c1-64)"
     echo "sha256 eltorito.img: $ELTORITO_SUM"
 } > "$OUT/BUILDINFO"
-(cd "$OUT" && sha256sum bootvoice.iso ventoy_grub.cfg bootvoice bootvoice.exe > SHA256SUMS)
+(cd "$OUT" && sha256sum speech-enabled-boot.iso ventoy_grub.cfg speech-enabled-boot speech-enabled-boot.exe > SHA256SUMS)
 
 log "Listo"
-ls -la "$OUT/bootvoice.iso" "$ISO/boot/initrd.img" "$ISO/boot/vmlinuz"
+ls -la "$OUT/speech-enabled-boot.iso" "$ISO/boot/initrd.img" "$ISO/boot/vmlinuz"
 cat "$OUT/SHA256SUMS"

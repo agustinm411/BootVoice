@@ -6,11 +6,11 @@ cada computadora hay que registrar la clave de Ventoy. Ese paso lo hace un
 programa de la computadora (MokManager) que no tiene voz. Esta guía da las
 teclas exactas para hacerlo sin ver la pantalla.
 
-Se hace **una sola vez por computadora**. Después, Bootvoice arranca y habla
+Se hace **una sola vez por computadora**. Después, Speech-Enabled Boot arranca y habla
 como siempre.
 
 Si su computadora no tiene arranque seguro activado, o ya registró la clave
-antes, no hace falta nada de esto: Bootvoice habla en menos de un minuto.
+antes, no hace falta nada de esto: Speech-Enabled Boot habla en menos de un minuto.
 
 ## Cómo saber si hace falta
 
@@ -35,7 +35,7 @@ Pulse cada tecla una vez y espere un segundo entre tecla y tecla.
 8. Pulse **Flecha abajo** y **Enter**: "Sí".
 9. Pulse **Enter**: "Reiniciar".
 
-Espere hasta un minuto: Bootvoice debe hablar.
+Espere hasta un minuto: Speech-Enabled Boot debe hablar.
 
 ## Si no funciona
 
@@ -57,7 +57,7 @@ Espere hasta un minuto: Bootvoice debe hablar.
 
 Ventoy no está firmado por Microsoft, así que el primer programa de arranque
 (shim) no lo deja continuar hasta que su clave esté en la lista de claves
-permitidas de la computadora (MOK). Bootvoice en sí sí arranca con la cadena
+permitidas de la computadora (MOK). Speech-Enabled Boot en sí sí arranca con la cadena
 firmada de Ubuntu (shim y GRUB firmados, núcleo firmado por Canonical).
 
 La secuencia de teclas se prueba en QEMU con
