@@ -6,6 +6,15 @@ xhci-pci
 xhci-pci-renesas
 usb-storage
 uas
+# Discos internos (para las imágenes de otras unidades): SATA, NVMe, Intel
+# VMD/RST, tarjetas SD y MMC
+ahci
+nvme
+vmd
+mmc_block
+sdhci-pci
+sdhci-acpi
+rtsx_pci_sdmmc
 # Teclado (USB e I2C, en portátiles recientes)
 usbhid
 i2c-hid-acpi
@@ -15,6 +24,7 @@ hid-logitech*
 # Sistemas de archivos de la partición de Ventoy
 exfat
 ntfs3
+xfs
 nls_iso8859-1
 nls_utf8
 # Video Intel (i915): sin él no aparece el sonido HDMI/DisplayPort de los

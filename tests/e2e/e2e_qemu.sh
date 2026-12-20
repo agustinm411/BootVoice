@@ -176,6 +176,8 @@ wait_for() {
     done
     return 1
 }
+# muestra el final del registro serie (para ver por qué falló)
+show_log() { say "----- $1.log (final)"; grep -a "BOOTVOICE\|MARKER\|error" "$W/$1.log" 2>/dev/null | tail -n 25; }
 wait_exit() {
     local t=${1:-120} i
     for ((i = 0; i < t; i++)); do kill -0 "$QPID" 2>/dev/null || return 0; sleep 1; done
@@ -318,7 +320,7 @@ otherdisk_test() {
         "$REPO/scripts/install.sh" --from "$OUT" --yes --force "$W/mnt" >/dev/null || ko "[otherdisk $fw] instalación"
         umountp1
         WITH_OTHER=1 qemu_start "$fw" "otherdisk-$fw-1"
-        wait_for "otherdisk-$fw-1" "1 de 3, Alpha" || { ko "[otherdisk $fw] Bootvoice no arrancó"; kill $QPID 2>/dev/null; continue; }
+        wait_for "otherdisk-$fw-1" "1 de 3, Alpha" || { ko "[otherdisk $fw] Bootvoice no arrancó"; show_log "otherdisk-$fw-1"; kill $QPID 2>/dev/null; continue; }
         grep -aq "otra unidad .*: 1 imágenes" "$W/otherdisk-$fw-1.log" && ok "[otherdisk $fw] encontró la imagen del otro disco" || ko "[otherdisk $fw] no revisó el otro disco"
         sleep 3
         mon "sendkey down"
@@ -327,7 +329,7 @@ otherdisk_test() {
         wait_for "otherdisk-$fw-1" "pedido one-shot: DRIVE:" 30 && ok "[otherdisk $fw] pedido DRIVE" || ko "[otherdisk $fw] pedido"
         wait_exit 90
         WITH_OTHER=1 qemu_start "$fw" "otherdisk-$fw-2"
-        wait_for "otherdisk-$fw-2" "MARKER_BOOTED_gamma" 180 && ok "[otherdisk $fw] arrancó gamma desde el otro disco" || ko "[otherdisk $fw] no arrancó gamma"
+        wait_for "otherdisk-$fw-2" "MARKER_BOOTED_gamma" 180 && ok "[otherdisk $fw] arrancó gamma desde el otro disco" || { ko "[otherdisk $fw] no arrancó gamma"; show_log "otherdisk-$fw-2"; }
         wait_exit 60
         WITH_OTHER=1 qemu_start "$fw" "otherdisk-$fw-3"
         wait_for "otherdisk-$fw-3" "decir: .*de 3, Gamma, en otra unidad" && ok "[otherdisk $fw] volvió a Bootvoice" || ko "[otherdisk $fw] no volvió a Bootvoice"

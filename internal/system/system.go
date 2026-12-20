@@ -58,25 +58,35 @@ func FindAndMount(mnt string) (string, error) {
 		return "", err
 	}
 	for _, dev := range candidates() {
-		if mountAny(dev, mnt) {
-			if IsBootvoiceUSB(mnt) {
-				return dev, nil
-			}
-			unix.Unmount(mnt, 0)
+		// Se prueba solo para lectura: puede ser un disco interno.
+		if _, _, ok := mountAny(dev, mnt, unix.MS_RDONLY); !ok {
+			continue
 		}
+		found := IsBootvoiceUSB(mnt)
+		unix.Unmount(mnt, 0)
+		if !found {
+			continue
+		}
+		// Es la memoria: ahora sí, lectura y escritura (ntfs3 puede
+		// necesitar "force" si Windows la dejó sucia).
+		if _, _, ok := mountAny(dev, mnt, 0); !ok || !IsBootvoiceUSB(mnt) {
+			unix.Unmount(mnt, 0)
+			return "", fmt.Errorf("%s: no se pudo montar para escritura", dev)
+		}
+		return dev, nil
 	}
 	return "", fmt.Errorf("no se encontró la memoria de Ventoy con Bootvoice")
 }
 
-func mountAny(dev, mnt string) bool {
-	for _, fs := range fsTypes {
-		for _, o := range fs.opts {
-			if unix.Mount(dev, mnt, fs.name, unix.MS_NOATIME, o) == nil {
-				return true
+func mountAny(dev, mnt string, flags uintptr) (fs, opt string, ok bool) {
+	for _, f := range fsTypes {
+		for _, o := range f.opts {
+			if unix.Mount(dev, mnt, f.name, unix.MS_NOATIME|flags, o) == nil {
+				return f.name, o, true
 			}
 		}
 	}
-	return false
+	return "", "", false
 }
 
 // WaitAndMount reintenta hasta encontrar la memoria; tick se llama cada intento.
