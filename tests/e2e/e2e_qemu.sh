@@ -148,7 +148,7 @@ qemu_start() {
     local disk=() ub=0 db=1
     [ -n "${DISK_FIRST:-}" ] && ub=1 db=0
     [ -n "${WITH_DISK:-}" ] && disk=(-drive file="$W/disk.img",format=raw,if=none,id=hd -device ide-hd,drive=hd,bus=ide.0,"bootindex=$db")
-    [ -n "${WITH_OTHER:-}" ] && disk+=(-drive file="$W/other.img",format=raw,if=none,id=od -device ide-hd,drive=od,bus=ide.1)
+    [ -n "${WITH_OTHER:-}" ] && disk+=(-drive file="$W/other.img",format=raw,if=none,id=od -device ide-hd,drive=od,bus=ide.1,bootindex=2)
     rm -f "$W/mon.sock" "$W/$tag.log" "$W/$tag.wav"
     local snd=(-machine q35 -device intel-hda -device hda-duplex,audiodev=snd0)
     [ "$mode" = nosound ] && snd=(-machine q35,pcspk-audiodev=snd0)
@@ -301,6 +301,8 @@ bootnext_test() {
 }
 
 # Otro disco con una imagen: partición ext4 (sin montar: mkfs.ext4 -d).
+# Lleva bootindex: OVMF solo conecta los discos que están en el orden de
+# arranque, y sin eso GRUB no lo ve.
 mkother() {
     rm -rf "$W/otro" "$W/other.img"
     mkdir -p "$W/otro/isos"; cp "$W/gamma.iso" "$W/otro/isos/"
