@@ -47,11 +47,9 @@ sudo ./install.sh /dev/sdX
 
 The installer checks that the disk has Ventoy. It does not format anything or delete your images. It copies the program to the speech-enabled-boot folder of the drive and adds to Ventoy's configuration the line that starts it, with a backup copy.
 
-## Update from an earlier version
+## Update
 
 To update, install the new version on the same drive, from Windows or Linux, as in a normal installation.
-
-If the drive has the earlier version, when the program was called Bootvoice, the installer recognizes it and replaces it. It keeps your settings (language, rate, volume, custom image names) and Ventoy's earlier configuration, and deletes the bootvoice folder.
 
 ## First start
 
@@ -97,7 +95,7 @@ The voice says how many images it found, the instructions and the current image,
 - Backspace: go back to the disk question.
 - Plus and minus: raise and lower the speech rate.
 - Page Up and Page Down: raise and lower the volume.
-- L: change language. It is announced in the new language. The languages are Spanish, French, Portuguese and English.
+- L: change language. It is announced in the new language. The languages are Spanish and English.
 
 If you press no key for 30 seconds, the voice repeats the instructions.
 
@@ -116,7 +114,7 @@ With Caps Lock on, H, L and R jump to entries instead of being commands. F1 alwa
 
 The rate and volume keys also work inside the manual.
 
-The same manual is in the docs folder of the downloaded ZIP file, in Spanish, English, Portuguese and French.
+The same manual is in the docs folder of the downloaded ZIP file, in Spanish and English.
 
 ## Images on other disks
 
@@ -167,7 +165,7 @@ Without a sound card, beeps tell you what is happening:
 
 Preferences are saved in the file speech-enabled-boot.json, in the main folder of the drive. Changes you make with the keyboard (language, rate, volume, last disk and last image) are saved automatically. To change other options, open the file with a text editor.
 
-- language: language: es, en, pt or fr.
+- language: language: es or en.
 - voice: espeak-ng voice. Empty uses the language's voice.
 - rate: speech rate, from 80 to 400 words per minute. Initial value: 160.
 - volume: volume, from 10 to 100. Initial value: 80.

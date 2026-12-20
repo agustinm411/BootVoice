@@ -12,7 +12,7 @@ func TestBuiltinComplete(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := strings.Join(c.Codes(), ","); got != "en,es,fr,pt" {
+	if got := strings.Join(c.Codes(), ","); got != "en,es" {
 		t.Fatalf("idiomas: %s", got)
 	}
 	es := c.Get("es")
@@ -75,22 +75,22 @@ func TestFallbacks(t *testing.T) {
 	if c.Get("es-419").Code != "es" || c.Get("xx").Code != "es" {
 		t.Fatal("fallback")
 	}
-	if c.Next("en").Code != "es" || c.Next("es").Code != "fr" || c.Next("pt").Code != "en" {
+	if c.Next("en").Code != "es" || c.Next("es").Code != "en" {
 		t.Fatal("ciclo")
 	}
 }
 
 func TestExtraDir(t *testing.T) {
 	d := t.TempDir()
-	os.WriteFile(filepath.Join(d, "pt.json"), []byte(`{"code":"pt","name":"Português","voice":"pt-br","messages":{"top":"Início da lista."}}`), 0o644)
+	os.WriteFile(filepath.Join(d, "xx.json"), []byte(`{"code":"xx","name":"Prueba","voice":"es-419","messages":{"top":"Inicio de prueba."}}`), 0o644)
 	os.WriteFile(filepath.Join(d, "es.json"), []byte(`{"code":"es","messages":{"top":"Arriba del todo."}}`), 0o644)
 	os.WriteFile(filepath.Join(d, "roto.json"), []byte(`{`), 0o644)
 	c, err := Load(d)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if c.Get("pt").T("top") != "Início da lista." {
-		t.Fatal("pt")
+	if c.Get("xx").T("top") != "Inicio de prueba." {
+		t.Fatal("xx")
 	}
 	if c.Get("es").T("top") != "Arriba del todo." || c.Get("es").T("bottom") != "Fin de la lista." {
 		t.Fatal("fusión es")

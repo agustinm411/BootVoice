@@ -116,6 +116,14 @@ ln -sf "/$LIBDIR/ld-linux-x86-64.so.2" "$ROOT/lib64/ld-linux-x86-64.so.2"
 
 # Datos de voz y de ALSA
 cp -a "$DEBX/$LIBDIR/espeak-ng-data" "$ROOT/$LIBDIR/"
+# Solo los idiomas de la interfaz (español e inglés): se borran los
+# diccionarios y las voces de los demás (unos 11 MB).
+ED="$ROOT/$LIBDIR/espeak-ng-data"
+find "$ED" -maxdepth 1 -name '*_dict' ! -name en_dict ! -name es_dict -delete
+find "$ED/lang" -type f | while read -r f; do
+    grep -qE '^language (es|en)([- ]|$)' "$f" || rm -f "$f"
+done
+find "$ED/lang" -type d -empty -delete
 # Cada idioma incluido debe tener su voz en los datos de espeak-ng.
 for j in "$REPO"/internal/i18n/lang/*.json; do
     v=$(sed -n 's/^ *"voice": *"\([^"]*\)".*/\1/p' "$j" | head -1)

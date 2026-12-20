@@ -25,8 +25,8 @@ Primera versión. Incluye todo lo de 0.0.1-rc.1 y además:
   y una salida HDMI lenta ya no frena a la principal.
 - Textos en español de Chile con tuteo. Los mensajes de error dicen qué hacer.
 
-- Portugués de Brasil y francés. La tecla L recorre los idiomas en orden
-  alfabético.
+- Idiomas: español e inglés. La tecla L alterna entre ellos. El ISO trae
+  solo las voces de esos dos idiomas (11 MB menos).
 - La lista empieza en la última imagen elegida (`remember_last`, activado por
   defecto). Inicio lleva a la primera.
 - Guías en inglés: prueba en equipos reales, Secure Boot y el instalador de

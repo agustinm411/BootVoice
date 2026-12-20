@@ -26,8 +26,8 @@ First version. Includes everything in 0.0.1-rc.1, plus:
 - Spanish texts in Chilean Spanish, informal "tú". Error messages say what
   to do.
 
-- Brazilian Portuguese and French. The L key goes through the languages in
-  alphabetical order.
+- Languages: Spanish and English. The L key switches between them. The ISO
+  only carries the voices for those two languages (11 MB less).
 - The list starts at the last chosen image (`remember_last`, on by default).
   Home goes to the first one.
 - English guides: testing on real computers, Secure Boot and the Windows

@@ -152,10 +152,8 @@ func TestEscVentoy(t *testing.T) {
 func TestLanguageRateVolume(t *testing.T) {
 	s, out, act := setup(t, "/iso/ubuntu-24.04-desktop-amd64.iso")
 	s.Start()
-	// L recorre los idiomas en orden alfabético de código: es, fr, pt, en.
+	// L alterna entre español e inglés.
 	for _, want := range []string{
-		"Langue : français. 1 sur 1, Ubuntu 24.04 bureau, 64 bits",
-		"Idioma: português. 1 de 1, Ubuntu 24.04 desktop, 64 bits",
 		"Language: English. 1 of 1, Ubuntu 24.04 desktop, 64 bit",
 	} {
 		s.Handle(rk('l'))
@@ -265,7 +263,7 @@ func TestHelp(t *testing.T) {
 
 func TestHelpEveryLanguage(t *testing.T) {
 	s, out, _ := setup(t, "/a.iso")
-	for i := 0; i < 4; i++ {
+	for i := 0; i < 2; i++ {
 		s.Handle(rk('l'))
 		s.Handle(ck(keys.F1))
 		if len(s.help) < 2 {

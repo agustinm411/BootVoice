@@ -7,14 +7,14 @@ Decisiones: [decisiones.md](decisiones.md).
 
 | # | Requisito | Antes | Ahora | Evidencia |
 |---|---|---|---|---|
-| B1 | Manual de usuario completo | N | C | `internal/manual/manual.{es,en,pt,fr}.md`, 21 secciones; en el ZIP (`docs/`) |
+| B1 | Manual de usuario completo | N | C | `internal/manual/manual.{es,en}.md`, 21 secciones; en el ZIP (`docs/`) |
 | B2 | Ayuda integrada | P | C | H o F1 abre el manual hablado; prueba unitaria y QEMU |
 | B3 | Fuente única del manual | N | C | El mismo Markdown se incrusta con `go:embed`; `TestManuals` |
 | B4 | Español de Chile con tuteo | N | C | Mensajes, instalador de Windows, manual, README y guías |
 | B5 | Mensajes con acción | P | C | Mensajes de error y estados vacíos dicen qué hacer |
 | B6 | Nombre nuevo con migración | N | C | `TestMigrateLegacy`, `TestStatusAndUpdateLegacy` |
 | B7 | Elegir disco al iniciar | N | C | `TestDiskChoice`, `TestDiskRemembered`, QEMU `otherdisk` |
-| B8 | Nombre bien pronunciado | N | C | SSML con voz inglesa; fonemas de espeak-ng en es, pt, fr, en |
+| B8 | Nombre bien pronunciado | N | C | SSML con voz inglesa; fonemas de espeak-ng en es y en |
 | B9 | Registro de decisiones | P | C | `docs/decisiones.md` (D-001 a D-007) |
 | B10 | Guía de mantención | P | C | README: compilar, traducir, publicar, pruebas |
 | B11 | Glosario | N | C | Sección del manual |
@@ -57,6 +57,14 @@ Resultado de QEMU (sin KVM, memoria exFAT): 49 comprobaciones bien, 0 fallas.
 
 No se repitieron en esta fase: Secure Boot, sin sonido, otros sistemas de
 archivos ni Wine. Corren en la CI.
+
+## Cambios posteriores
+
+- La voz quedaba cortada con HDMI: la salida de sonido ahora queda abierta,
+  con silencio entre frases. Probado por el responsable en su equipo.
+- Por pedido del responsable: solo español e inglés (se borraron el
+  portugués y el francés, del programa, del manual y de las voces del ISO), y
+  el manual ya no habla de Bootvoice.
 
 ## Pendiente
 

@@ -29,7 +29,7 @@ stage() {
     cp "$OUT/speech-enabled-boot.iso" "$OUT/ventoy_grub.cfg" "$OUT/BUILDINFO" "$D/"
     cp "$REPO/README.md" "$REPO/README.en.md" "$REPO/LICENSE" "$REPO/CHANGELOG.md" "$REPO/CHANGELOG.en.md" "$D/"
     cp "$REPO"/docs/prueba-hardware{,.en}.md "$REPO"/docs/secure-boot{,.en}.md "$D/docs/"
-    cp "$REPO"/internal/manual/manual.{es,en,pt,fr}.md "$D/docs/"
+    cp "$REPO"/internal/manual/manual.{es,en}.md "$D/docs/"
     case $1 in
     linux)
         cp "$OUT/speech-enabled-boot" "$D/"

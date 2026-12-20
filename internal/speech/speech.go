@@ -370,7 +370,7 @@ var xmlEscaper = strings.NewReplacer("&", "&amp;", "<", "&lt;", ">", "&gt;", `"`
 // especiales de XML y, si la voz no es inglesa, marca el nombre del programa
 // para que se diga con la voz inglesa. El resto del texto se marca con la voz
 // original: sin eso, espeak-ng 1.51 no vuelve a la voz española después del
-// nombre (sí a la portuguesa y la francesa).
+// nombre.
 func Markup(text, voice string) string {
 	lang, _, _ := strings.Cut(voice, "+")
 	if strings.HasPrefix(lang, "en") || !strings.Contains(text, ProductName) {

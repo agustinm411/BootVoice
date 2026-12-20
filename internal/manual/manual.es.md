@@ -47,11 +47,9 @@ sudo ./install.sh /dev/sdX
 
 El instalador comprueba que el disco tenga Ventoy. No formatea nada ni borra tus imágenes. Copia el programa a la carpeta speech-enabled-boot de la memoria y añade a la configuración de Ventoy la línea que lo hace arrancar, con una copia de respaldo.
 
-## Actualizar desde una versión anterior
+## Actualizar
 
 Para actualizar, instala la versión nueva sobre la misma memoria, desde Windows o desde Linux, como en una instalación normal.
-
-Si la memoria tiene la versión anterior, cuando el programa se llamaba Bootvoice, el instalador la reconoce y la reemplaza. Conserva tu configuración (idioma, velocidad, volumen, nombres propios de las imágenes) y la configuración anterior de Ventoy, y borra la carpeta bootvoice.
 
 ## Primer arranque
 
@@ -97,7 +95,7 @@ La voz dice cuántas imágenes encontró, las instrucciones y la imagen actual, 
 - Retroceso: volver a la pregunta del disco.
 - Más y menos: subir y bajar la velocidad de la voz.
 - Retroceder página y Avanzar página: subir y bajar el volumen.
-- L: cambiar de idioma. Se anuncia en el idioma nuevo. Los idiomas son español, francés, portugués e inglés.
+- L: cambiar de idioma. Se anuncia en el idioma nuevo. Los idiomas son español e inglés.
 
 Si no pulsas ninguna tecla durante 30 segundos, la voz repite las instrucciones.
 
@@ -116,7 +114,7 @@ Con Bloq Mayús activado, H, L y R saltan a entradas en lugar de ser órdenes. F
 
 Dentro del manual también funcionan las teclas de velocidad y de volumen.
 
-El mismo manual está en la carpeta docs del archivo ZIP descargado, en español, inglés, portugués y francés.
+El mismo manual está en la carpeta docs del archivo ZIP descargado, en español y en inglés.
 
 ## Imágenes en otros discos
 
@@ -167,7 +165,7 @@ Sin tarjeta de sonido, los pitidos indican lo que pasa:
 
 Las preferencias se guardan en el archivo speech-enabled-boot.json, en la carpeta principal de la memoria. Los cambios que haces con el teclado (idioma, velocidad, volumen, último disco y última imagen) se guardan solos. Para cambiar otras opciones, abre el archivo con un editor de texto.
 
-- language: idioma: es, en, pt o fr.
+- language: idioma: es o en.
 - voice: voz de espeak-ng. Vacío usa la voz del idioma.
 - rate: velocidad de la voz, de 80 a 400 palabras por minuto. Valor inicial: 160.
 - volume: volumen, de 10 a 100. Valor inicial: 80.

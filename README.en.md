@@ -19,8 +19,7 @@ Speech-Enabled Boot adds a selector that speaks. When booting from the drive:
 4. Enter chooses. The computer restarts and boots that image once.
 5. On the next boot, Speech-Enabled Boot comes back.
 
-Default language: Spanish (Chile). It also includes English, Brazilian
-Portuguese and French, and you can add more.
+Languages: Spanish (Chile, default) and English.
 
 ## User manual
 
@@ -31,8 +30,6 @@ It is also available as text, in the ZIP's `docs` folder and here:
 
 - [English](internal/manual/manual.en.md)
 - [Español](internal/manual/manual.es.md)
-- [Português](internal/manual/manual.pt.md)
-- [Français](internal/manual/manual.fr.md)
 
 This README summarizes the same and adds how to build and test.
 
@@ -109,12 +106,6 @@ To remove it:
 sudo ./install.sh --uninstall /dev/sdX
 ```
 
-### If you had Bootvoice
-
-Speech-Enabled Boot was called Bootvoice. Install over it with either
-installer: your configuration, added languages and the original Ventoy
-configuration are kept, and the `bootvoice` folder is deleted.
-
 ## Use, in short
 
 - Up and down arrows: move and hear each option.
@@ -157,7 +148,7 @@ keyboard are saved there.
 }
 ```
 
-- `language`: `es`, `en`, `pt` or `fr`.
+- `language`: `es` or `en`.
 - `voice`: espeak-ng voice. Empty: the language's own.
 - `rate`: 80 to 400 words per minute. `volume`: 10 to 100.
 - `idle_repeat_seconds`: seconds without keys before repeating. 0 turns it off.

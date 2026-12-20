@@ -27,7 +27,7 @@ func TestManuals(t *testing.T) {
 	}
 	version := strings.TrimSpace(string(v))
 	langs := Languages()
-	if strings.Join(langs, ",") != "en,es,fr,pt" {
+	if strings.Join(langs, ",") != "en,es" {
 		t.Fatalf("idiomas: %v", langs)
 	}
 	ref := For("es")
