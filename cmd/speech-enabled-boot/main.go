@@ -16,7 +16,6 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/agustinm411/speech-enabled-boot/internal/a11y"
 	"github.com/agustinm411/speech-enabled-boot/internal/i18n"
 	"github.com/agustinm411/speech-enabled-boot/internal/install"
 	"github.com/agustinm411/speech-enabled-boot/internal/names"
@@ -63,7 +62,6 @@ func main() {
 		if fs.NArg() != 1 {
 			usage()
 		}
-		a11y.Cleanup(*target)
 		err = install.SetNext(*target, fs.Arg(0))
 	case "boot-next":
 		bootNext(func(f string, a ...any) { fmt.Printf(f+"\n", a...) })

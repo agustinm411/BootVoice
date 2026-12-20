@@ -45,7 +45,7 @@ func TestManuals(t *testing.T) {
 		if !strings.Contains(src, version) {
 			t.Errorf("%s: no menciona la versión %s", l, version)
 		}
-		for _, bad := range []string{"|---", "<", "bootvoice.iso", "TODO"} {
+		for _, bad := range []string{"|---", "<", "ootvoice", "TODO"} {
 			if strings.Contains(src, bad) {
 				t.Errorf("%s: contiene %q", l, bad)
 			}

@@ -9,7 +9,6 @@ import (
 
 	"golang.org/x/sys/unix"
 
-	"github.com/agustinm411/speech-enabled-boot/internal/a11y"
 	"github.com/agustinm411/speech-enabled-boot/internal/audio"
 	"github.com/agustinm411/speech-enabled-boot/internal/config"
 	"github.com/agustinm411/speech-enabled-boot/internal/grubenv"
@@ -253,12 +252,6 @@ func cmdRun(args []string) error {
 		if err := install.SetNext(*root, ""); err != nil {
 			log.Printf("no se pudo borrar el pedido: %v", err)
 		}
-	}
-	// Quita las entradas de voz que dejaron versiones anteriores.
-	if changed, err := a11y.Cleanup(*root); err != nil {
-		log.Printf("no se pudieron quitar las entradas de voz anteriores: %v", err)
-	} else if changed {
-		log.Printf("entradas de voz anteriores quitadas de ventoy.json")
 	}
 	vj, err := ventoyjson.Load(filepath.Join(*root, "ventoy", "ventoy.json"))
 	if err != nil {

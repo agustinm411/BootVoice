@@ -8,10 +8,7 @@ and from CHANGELOG.md (`scripts/release-notes.sh`).
 First version. Includes everything in 0.0.1-rc.1, plus:
 
 - New name: **Speech-Enabled Boot** (formerly Bootvoice). Files and folders
-  become `speech-enabled-boot`. Installing over a drive with the earlier
-  version migrates the configuration, added languages and the previous Ventoy
-  configuration, and deletes the `bootvoice` folder. The name is spoken with
-  the English voice.
+  become `speech-enabled-boot`. The name is spoken with the English voice.
 - If the computer has more than one disk, at start it asks where to look for
   images (Ventoy drive, each disk, or all). The choice is remembered
   (`last_disk`). Backspace returns to the question.
@@ -38,7 +35,6 @@ First version. Includes everything in 0.0.1-rc.1, plus:
 - Removed automatic speech in the chosen system (per-distribution rules).
   The program boots each image as it is; the screen reader is turned on the
   way each system provides.
-  Entries left in `ventoy.json` by earlier versions are removed.
 - Images on other drives: internal disks and other USB drives (NTFS, exFAT,
   FAT, ext4, XFS), read-only, in UEFI mode. They are read ending with "on another disk".
 - Sound through HDMI and DisplayPort: if a monitor with sound is connected,

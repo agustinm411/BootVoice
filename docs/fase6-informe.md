@@ -12,7 +12,7 @@ Decisiones: [decisiones.md](decisiones.md).
 | B3 | Fuente única del manual | N | C | El mismo Markdown se incrusta con `go:embed`; `TestManuals` |
 | B4 | Español de Chile con tuteo | N | C | Mensajes, instalador de Windows, manual, README y guías |
 | B5 | Mensajes con acción | P | C | Mensajes de error y estados vacíos dicen qué hacer |
-| B6 | Nombre nuevo con migración | N | C | `TestMigrateLegacy`, `TestStatusAndUpdateLegacy` |
+| B6 | Nombre nuevo | N | C | Rutas, programas y textos con el nombre nuevo |
 | B7 | Elegir disco al iniciar | N | C | `TestDiskChoice`, `TestDiskRemembered`, QEMU `otherdisk` |
 | B8 | Nombre bien pronunciado | N | C | SSML con voz inglesa; fonemas de espeak-ng en es y en |
 | B9 | Registro de decisiones | P | C | `docs/decisiones.md` (D-001 a D-007) |
@@ -34,8 +34,6 @@ Decisiones: [decisiones.md](decisiones.md).
 - H o F1 abre el manual: flechas abajo y arriba por párrafo, derecha e
   izquierda por sección, Inicio y Fin, Enter o R repite, Escape cierra.
 - "Disco interno del equipo" ahora es "Arrancar desde el disco interno".
-- Instalar sobre una memoria con Bootvoice migra configuración, idiomas y
-  la configuración previa de Ventoy.
 
 ## Pruebas ejecutadas
 
@@ -64,7 +62,8 @@ archivos ni Wine. Corren en la CI.
   con silencio entre frases. Probado por el responsable en su equipo.
 - Por pedido del responsable: solo español e inglés (se borraron el
   portugués y el francés, del programa, del manual y de las voces del ISO), y
-  el manual ya no habla de Bootvoice.
+  el manual ya no habla de Bootvoice. Se quitó también el código que migraba
+  la versión anterior y limpiaba sus entradas: nadie la usó.
 
 ## Pendiente
 

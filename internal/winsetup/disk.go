@@ -13,8 +13,6 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
-
-	"github.com/agustinm411/speech-enabled-boot/internal/install"
 )
 
 const (
@@ -136,11 +134,10 @@ func ReadVentoyVersion(efiRoot string) string {
 	return ""
 }
 
-// HasInstall dice si la partición de datos ya tiene Speech-Enabled Boot, o
-// la versión anterior (Bootvoice), que la instalación actualiza.
+// HasInstall dice si la partición de datos ya tiene Speech-Enabled Boot.
 func HasInstall(root string) bool {
 	_, err := os.Stat(filepath.Join(root, "speech-enabled-boot", "speech-enabled-boot.iso"))
-	return err == nil || install.HasLegacy(root)
+	return err == nil
 }
 
 // sizeText da el tamaño en GB (o MB) con una cifra decimal.

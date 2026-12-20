@@ -29,7 +29,7 @@ var Proper = map[string]string{
 	"windows": "Windows", "win": "Windows", "server": "Server", "kde": "KDE", "gnome": "GNOME",
 	"xfce": "Xfce", "lxqt": "LXQt", "mate": "MATE", "cinnamon": "Cinnamon", "budgie": "Budgie",
 	"plasma": "Plasma", "lts": "LTS", "uefi": "UEFI", "bios": "BIOS", "usb": "USB",
-	"winpe": "Windows PE", "ventoy": "Ventoy", "speech-enabled-boot": "Speech-Enabled Boot", "bootvoice": "Bootvoice", "nixos": "NixOS",
+	"winpe": "Windows PE", "ventoy": "Ventoy", "speech-enabled-boot": "Speech-Enabled Boot", "nixos": "NixOS",
 	"voidlinux": "Void Linux", "slackware": "Slackware", "rhel": "Red Hat Enterprise Linux",
 	"orca": "Orca", "vinux": "Vinux", "accessible": "Accessible",
 }

@@ -37,7 +37,7 @@ var otherSkip = map[string]bool{
 	"/boot": true, "/efi": true, "/proc": true, "/sys": true, "/dev": true, "/run": true,
 	"/usr": true, "/var": true, "/etc": true, "/lib": true, "/lib32": true, "/lib64": true,
 	"/bin": true, "/sbin": true, "/snap": true, "/opt": true, "/tmp": true, "/srv": true,
-	"/ventoy": true, "/speech-enabled-boot": true, "/bootvoice": true,
+	"/ventoy": true, "/speech-enabled-boot": true,
 }
 
 var errDeadline = errors.New("tiempo agotado")
@@ -45,7 +45,7 @@ var errDeadline = errors.New("tiempo agotado")
 var exts = map[string]bool{".iso": true, ".img": true, ".vhd": true, ".vhdx": true, ".wim": true, ".vtoy": true, ".efi": true}
 
 var skipDirs = map[string]bool{
-	"/ventoy": true, "/speech-enabled-boot": true, "/bootvoice": true, "/system volume information": true,
+	"/ventoy": true, "/speech-enabled-boot": true, "/system volume information": true,
 	"/$recycle.bin": true, "/lost+found": true,
 }
 

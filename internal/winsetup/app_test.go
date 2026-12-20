@@ -240,28 +240,6 @@ func TestStatus(t *testing.T) {
 	}
 }
 
-// Una memoria con la versión anterior se anuncia como tal y la opción 1 la
-// actualiza.
-func TestStatusAndUpdateLegacy(t *testing.T) {
-	root := t.TempDir()
-	os.MkdirAll(filepath.Join(root, "bootvoice"), 0o755)
-	os.WriteFile(filepath.Join(root, "bootvoice", "bootvoice.iso"), []byte("OLD"), 0o644)
-	p := &fakePlatform{disks: []Disk{systemDisk(), ventoyDisk(1, "Ultra", root, 32*gb)}}
-	a, out := setup(t, p, "s\n")
-	if err := a.Status(); err != nil {
-		t.Fatal(err)
-	}
-	if !strings.Contains(out.String(), "con la versión anterior, Bootvoice; la opción 1 la actualiza") {
-		t.Fatal(out.String())
-	}
-	if err := a.Install("", false, false); err != nil {
-		t.Fatal(err, out)
-	}
-	if _, err := os.Stat(filepath.Join(root, "bootvoice")); err == nil || !HasInstall(root) {
-		t.Fatal("no se actualizó la versión anterior")
-	}
-}
-
 // ventoyApp prepara una carpeta con Ventoy2Disk.exe como en el ZIP oficial
 // descomprimido con el Explorador.
 func ventoyApp(t *testing.T, p *fakePlatform, input string) (*App, *bytes.Buffer, string) {

@@ -6,7 +6,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/agustinm411/speech-enabled-boot/internal/a11y"
 	"github.com/agustinm411/speech-enabled-boot/internal/grubenv"
 	"github.com/agustinm411/speech-enabled-boot/internal/ventoyjson"
 )
@@ -54,21 +53,6 @@ func TestInstallUninstallRoundTrip(t *testing.T) {
 	if err := SetNext(root, "/iso/x.iso"); err != nil {
 		t.Fatal(err)
 	}
-	// Entrada de voz one-shot que dejó una versión anterior: la desinstalación
-	// también la quita.
-	os.MkdirAll(a11y.LocalDir(root), 0o755)
-	os.WriteFile(filepath.Join(a11y.LocalDir(root), "x-1-grub.cfg"), []byte("x"), 0o644)
-	if err := ventoyjson.UpdateFile(p.VentoyJSON(), func(v *ventoyjson.Value) error {
-		v.Obj.Set("conf_replace", &ventoyjson.Value{IsArr: true, Arr: []*ventoyjson.Value{{Obj: &ventoyjson.Object{Members: []ventoyjson.Member{
-			{Key: "iso", Value: ventoyjson.String("/iso/x.iso")},
-			{Key: "org", Value: ventoyjson.String("/boot/grub/grub.cfg")},
-			{Key: "new", Value: ventoyjson.String(a11y.Dir + "/x-1-grub.cfg")},
-		}}}}})
-		return nil
-	}); err != nil {
-		t.Fatal(err)
-	}
-
 	if err := Uninstall(root); err != nil {
 		t.Fatal(err)
 	}
@@ -139,55 +123,5 @@ func TestUninstallRefusesForeignDir(t *testing.T) {
 	}
 	if _, err := os.Stat(filepath.Join(p.Dir(), "mis-notas.txt")); err != nil {
 		t.Fatal("borró una carpeta ajena")
-	}
-}
-
-// Una memoria con la versión anterior (Bootvoice): la instalación migra la
-// configuración, los idiomas y los valores previos de ventoy.json, y borra lo
-// antiguo. La desinstalación posterior restaura ventoy.json como era antes
-// de la versión anterior.
-func TestMigrateLegacy(t *testing.T) {
-	root := t.TempDir()
-	iso, cfg := srcFiles(t)
-	p, old := Paths{root}, legacy{root}
-	os.MkdirAll(p.VentoyDir(), 0o755)
-	os.MkdirAll(old.Lang(), 0o755)
-	os.WriteFile(old.ISO(), []byte("OLD"), 0o644)
-	os.WriteFile(old.State(), []byte(`{"previous_default_image":{"control":"/iso/x.iso"}}`), 0o644)
-	os.WriteFile(filepath.Join(old.Lang(), "it.json"), []byte(`{"code":"it"}`), 0o644)
-	os.WriteFile(old.Config(), []byte(`{"language":"en","rate":200}`), 0o644)
-	os.WriteFile(p.GrubCfg(), []byte("# "+LegacyMarker+"\n"), 0o644)
-	os.WriteFile(p.VentoyJSON(), []byte(`{"control":[{"VTOY_DEFAULT_IMAGE":"F6>bootvoice"}],"menu_alias":[{"image":"/bootvoice/bootvoice.iso","alias":"Bootvoice"}],"theme":{"file":"/t.txt"}}`), 0o644)
-	if !HasLegacy(root) {
-		t.Fatal("no se detectó la versión anterior")
-	}
-	if err := Install(root, iso, cfg); err != nil {
-		t.Fatal(err)
-	}
-	if HasLegacy(root) {
-		t.Fatal("quedó la versión anterior")
-	}
-	if _, err := os.Stat(old.Config()); err == nil {
-		t.Fatal("quedó bootvoice.json")
-	}
-	if b, _ := os.ReadFile(p.Config()); !strings.Contains(string(b), `"rate":200`) {
-		t.Fatalf("configuración no migrada: %s", b)
-	}
-	if _, err := os.Stat(filepath.Join(p.Lang(), "it.json")); err != nil {
-		t.Fatal("idioma agregado no migrado")
-	}
-	if _, err := os.Stat(p.UserCfg()); err == nil {
-		t.Fatal("el ventoy_grub.cfg anterior se tomó como del usuario")
-	}
-	b, _ := os.ReadFile(p.VentoyJSON())
-	if strings.Contains(string(b), "bootvoice") || !strings.Contains(string(b), ventoyjson.Hook) || !strings.Contains(string(b), ventoyjson.ImagePath) {
-		t.Fatalf("ventoy.json mal migrado: %s", b)
-	}
-	if err := Uninstall(root); err != nil {
-		t.Fatal(err)
-	}
-	v, _ := ventoyjson.Load(p.VentoyJSON())
-	if got := ventoyjson.ControlValue(v, "VTOY_DEFAULT_IMAGE"); got != "/iso/x.iso" {
-		t.Fatalf("valor previo no restaurado: %q", got)
 	}
 }

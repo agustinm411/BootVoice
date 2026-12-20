@@ -8,10 +8,8 @@ publicación salen de aquí (`scripts/release-notes.sh`).
 Primera versión. Incluye todo lo de 0.0.1-rc.1 y además:
 
 - Nuevo nombre: **Speech-Enabled Boot** (antes Bootvoice). Archivos y
-  carpetas cambian a `speech-enabled-boot`. Al instalar sobre una memoria con
-  la versión anterior, se migran la configuración, los idiomas agregados y la
-  configuración previa de Ventoy, y se borra la carpeta `bootvoice`. El nombre
-  se dice con la voz inglesa.
+  carpetas cambian a `speech-enabled-boot`. El nombre se dice con la voz
+  inglesa.
 - Si el equipo tiene más de un disco, al empezar se pregunta en cuál buscar
   las imágenes (memoria Ventoy, cada disco, o todos). Se recuerda la elección
   (`last_disk`). Retroceso vuelve a la pregunta.
@@ -37,7 +35,6 @@ Primera versión. Incluye todo lo de 0.0.1-rc.1 y además:
 - Se quitó la voz automática en el sistema elegido (reglas por distribución).
   El programa arranca cada imagen tal como es; el lector de pantalla se activa
   como indique cada sistema.
-  Las entradas que dejaban versiones anteriores en `ventoy.json` se quitan.
 - Imágenes en otras unidades: discos internos y otras memorias (NTFS, exFAT,
   FAT, ext4, XFS), solo lectura, en modo UEFI. Se leen con "en otro disco" al final.
 - Sonido por HDMI y DisplayPort: si hay un monitor con sonido conectado, la

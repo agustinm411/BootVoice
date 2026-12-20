@@ -6,7 +6,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"github.com/agustinm411/speech-enabled-boot/internal/a11y"
 	"io"
 	"os"
 	"path/filepath"
@@ -18,16 +17,10 @@ import (
 	"github.com/agustinm411/speech-enabled-boot/internal/ventoyjson"
 )
 
-// Marker identifica nuestro ventoy_grub.cfg; LegacyMarker, el de la versión
-// anterior (cuando el programa se llamaba Bootvoice).
-const (
-	Marker       = "Speech-Enabled Boot: despachador one-shot"
-	LegacyMarker = "Bootvoice: despachador one-shot"
-)
+// Marker identifica nuestro ventoy_grub.cfg.
+const Marker = "Speech-Enabled Boot: despachador one-shot"
 
-func oursCfg(b []byte) bool {
-	return strings.Contains(string(b), Marker) || strings.Contains(string(b), LegacyMarker)
-}
+func oursCfg(b []byte) bool { return strings.Contains(string(b), Marker) }
 
 const (
 	userCfg   = "ventoy_grub_user.cfg"
@@ -51,30 +44,6 @@ func (p Paths) GrubEnv() string    { return filepath.Join(p.Dir(), "grubenv") }
 func (p Paths) State() string      { return filepath.Join(p.Dir(), stateFile) }
 func (p Paths) Config() string     { return filepath.Join(p.Root, "speech-enabled-boot.json") }
 func (p Paths) Lang() string       { return filepath.Join(p.Dir(), "lang") }
-
-// legacy son las rutas de la versión anterior (Bootvoice).
-type legacy struct{ Root string }
-
-func (l legacy) Dir() string     { return filepath.Join(l.Root, "bootvoice") }
-func (l legacy) ISO() string     { return filepath.Join(l.Dir(), "bootvoice.iso") }
-func (l legacy) GrubEnv() string { return filepath.Join(l.Dir(), "grubenv") }
-func (l legacy) State() string   { return filepath.Join(l.Dir(), stateFile) }
-func (l legacy) Lang() string    { return filepath.Join(l.Dir(), "lang") }
-func (l legacy) Config() string  { return filepath.Join(l.Root, "bootvoice.json") }
-
-// present indica si la memoria tiene la versión anterior instalada.
-func (l legacy) present() bool {
-	for _, f := range []string{l.ISO(), l.State(), l.GrubEnv()} {
-		if _, err := os.Stat(f); err == nil {
-			return true
-		}
-	}
-	return false
-}
-
-// HasLegacy indica si la memoria montada en root tiene la versión anterior
-// (Bootvoice). Install la migra.
-func HasLegacy(root string) bool { return legacy{root}.present() }
 
 // Install copia los archivos y configura Ventoy. Es idempotente.
 func Install(root, isoSrc, cfgSrc string) error {
@@ -118,24 +87,8 @@ func Install(root, isoSrc, cfgSrc string) error {
 	if err := ventoyjson.WriteAtomic(p.GrubCfg(), cfgData); err != nil {
 		return err
 	}
-	// Versión anterior: configuración, idiomas agregados y valores previos
-	// de ventoy.json pasan a las rutas nuevas.
-	old := legacy{root}
-	migrating := old.present()
-	if migrating {
-		if err := migrateFiles(p, old); err != nil {
-			return fmt.Errorf("no se pudo migrar la versión anterior: %w", err)
-		}
-	}
 	// 3. ventoy.json (último paso: activa el gancho).
 	st := loadState(p)
-	if migrating {
-		for k, v := range loadStateFile(old.State()).Previous {
-			if _, ok := st.Previous[k]; !ok {
-				st.Previous[k] = v
-			}
-		}
-	}
 	err = ventoyjson.UpdateFile(p.VentoyJSON(), func(v *ventoyjson.Value) error {
 		prev, err := ventoyjson.Install(v)
 		for k, val := range prev {
@@ -157,47 +110,6 @@ func Install(root, isoSrc, cfgSrc string) error {
 			return err
 		}
 	}
-	// 5. Con el gancho nuevo activo, se borra la versión anterior.
-	if migrating {
-		if err := os.RemoveAll(old.Dir()); err != nil {
-			return err
-		}
-		if err := os.Remove(old.Config()); err != nil && !errors.Is(err, os.ErrNotExist) {
-			return err
-		}
-	}
-	return nil
-}
-
-// migrateFiles copia la configuración y mueve los idiomas agregados de la
-// versión anterior, sin pisar lo que ya exista en las rutas nuevas.
-func migrateFiles(p Paths, old legacy) error {
-	if _, err := os.Stat(p.Config()); errors.Is(err, os.ErrNotExist) {
-		if _, err := os.Stat(old.Config()); err == nil {
-			if err := copyAtomic(old.Config(), p.Config()); err != nil {
-				return err
-			}
-		}
-	}
-	ents, err := os.ReadDir(old.Lang())
-	if errors.Is(err, os.ErrNotExist) {
-		return nil
-	}
-	if err != nil {
-		return err
-	}
-	if err := os.MkdirAll(p.Lang(), 0o755); err != nil {
-		return err
-	}
-	for _, e := range ents {
-		dst := filepath.Join(p.Lang(), e.Name())
-		if _, err := os.Stat(dst); err == nil || e.IsDir() {
-			continue
-		}
-		if err := copyAtomic(filepath.Join(old.Lang(), e.Name()), dst); err != nil {
-			return err
-		}
-	}
 	return nil
 }
 
@@ -208,15 +120,8 @@ func Uninstall(root string) error {
 		return fmt.Errorf("%s no parece una carpeta de Speech-Enabled Boot; no se borra nada", p.Dir())
 	}
 	st := loadState(p)
-	old := legacy{root}
-	for k, v := range loadStateFile(old.State()).Previous {
-		if _, ok := st.Previous[k]; !ok {
-			st.Previous[k] = v
-		}
-	}
 	if _, err := os.Stat(p.VentoyJSON()); err == nil {
 		if err := ventoyjson.UpdateFile(p.VentoyJSON(), func(v *ventoyjson.Value) error {
-			a11y.Strip(v) // entradas de voz one-shot pendientes
 			return ventoyjson.Uninstall(v, st.Previous)
 		}); err != nil {
 			return err
@@ -228,11 +133,6 @@ func Uninstall(root string) error {
 				return err
 			}
 		} else if err := os.Remove(p.GrubCfg()); err != nil {
-			return err
-		}
-	}
-	if old.present() {
-		if err := os.RemoveAll(old.Dir()); err != nil {
 			return err
 		}
 	}

@@ -16,17 +16,10 @@ const (
 	ImagePath = "/speech-enabled-boot/speech-enabled-boot.iso"
 	Alias     = "Speech-Enabled Boot"
 	keyDefImg = "VTOY_DEFAULT_IMAGE"
-
-	// Valores de la versión anterior, cuando el programa se llamaba
-	// Bootvoice: se reconocen como propios para migrar y desinstalar.
-	LegacyHook      = "F6>bootvoice"
-	LegacyImagePath = "/bootvoice/bootvoice.iso"
 )
 
-// IsHook indica si v es el gancho de este programa (actual o anterior).
-func IsHook(v string) bool {
-	return strings.HasPrefix(v, Hook) || strings.HasPrefix(v, LegacyHook)
-}
+// IsHook indica si v es el gancho de este programa.
+func IsHook(v string) bool { return strings.HasPrefix(v, Hook) }
 
 // controlSections son las variantes del plugin "control" que admite Ventoy.
 var controlSections = []string{
@@ -99,9 +92,6 @@ func Install(root *Value) (Previous, error) {
 	if !ma.IsArr {
 		return nil, errors.New(`ventoy.json: "menu_alias" no es un arreglo`)
 	}
-	if i := aliasIndexOf(ma, LegacyImagePath); i >= 0 {
-		ma.Arr = append(ma.Arr[:i], ma.Arr[i+1:]...)
-	}
 	if aliasIndex(ma) < 0 {
 		ma.Arr = append(ma.Arr, &Value{Obj: &Object{Members: []Member{
 			{"image", String(ImagePath)}, {"alias", String(Alias)},
@@ -149,10 +139,8 @@ func Uninstall(root *Value, prev Previous) error {
 		}
 	}
 	if ma := obj.Get("menu_alias"); ma != nil && ma.IsArr {
-		for _, p := range []string{ImagePath, LegacyImagePath} {
-			if i := aliasIndexOf(ma, p); i >= 0 {
-				ma.Arr = append(ma.Arr[:i], ma.Arr[i+1:]...)
-			}
+		if i := aliasIndex(ma); i >= 0 {
+			ma.Arr = append(ma.Arr[:i], ma.Arr[i+1:]...)
 		}
 		if len(ma.Arr) == 0 {
 			obj.Delete("menu_alias")

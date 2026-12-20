@@ -142,9 +142,7 @@ func (a *App) Describe(d Disk) string {
 			where = a.t("no_letter")
 		}
 		parts = append(parts, a.t("ventoy_on", ver, where))
-		if install.HasLegacy(data.Root()) {
-			parts = append(parts, a.t("bv_old"))
-		} else if HasInstall(data.Root()) {
+		if HasInstall(data.Root()) {
 			parts = append(parts, a.t("bv_yes"))
 		} else {
 			parts = append(parts, a.t("bv_no"))

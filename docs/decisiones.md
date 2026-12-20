@@ -38,10 +38,9 @@ que siguen vigentes y se registran las nuevas.
   configuración, programas, módulo Go). En mensajes de registro y variables
   internas de GRUB se conserva el prefijo corto `bv_` de las variables de
   grubenv: no es visible y cambiarlo no aporta.
-- Migración: el instalador reconoce la instalación anterior (carpeta
-  `/bootvoice`, gancho `F6>bootvoice`, `bootvoice.json`), traslada la
-  configuración, los idiomas agregados y el estado de desinstalación, y borra
-  la carpeta antigua solo después de activar la nueva.
+- Migración: sustituida. Nadie usó la versión con el nombre anterior, así
+  que el responsable pidió quitar la migración y la limpieza de entradas
+  antiguas de `ventoy.json` (21-12-2026).
 - Pronunciación: el nombre se dice con la voz inglesa de espeak-ng (SSML)
   dentro de frases en otros idiomas. Comprobado con los fonemas de
   espeak-ng 1.51, la misma versión que lleva la ISO.
