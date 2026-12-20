@@ -20,6 +20,11 @@ First version. Includes everything in 0.0.1-rc.1, plus:
   a real computer it stopped Ubuntu from booting. Bootvoice boots each image
   as it is; the screen reader is turned on the way each system provides.
   Entries left in `ventoy.json` by earlier versions are removed.
+- Images on other drives: internal disks and other USB drives (NTFS, exFAT,
+  FAT, ext4, XFS), read-only. They are read ending with "on another drive".
+- Sound through HDMI and DisplayPort: if a monitor with sound is connected,
+  speech also comes out of it (Intel graphics; AMD and NVIDIA depending on
+  the computer).
 
 ## 0.0.1-rc.1
 

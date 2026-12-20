@@ -154,6 +154,24 @@ is enough to go back to it. Home goes to the first one.
 Note: with Caps Lock on, H, L and R jump to images instead of being commands.
 F1 is always help.
 
+### Images on other drives
+
+Bootvoice also looks for images on the computer's other drives: internal
+disks and other USB drives or disks. They are read after the ones on the
+drive, ending with "on another drive": "4 of 6, Ubuntu 24.04, on another
+drive".
+
+- File systems: NTFS, exFAT, FAT, ext4 and XFS. Drives are opened read-only:
+  Bootvoice changes nothing on them.
+- It looks up to four folders deep (for example `Users\Ana\Downloads`) and
+  skips system folders (`Windows`, `Program Files`, `AppData`, `/usr`...). A
+  partition with a `.ventoyignore` file at its root is not searched.
+- When you choose one, Ventoy boots it as in its "browse" mode (F2).
+- Encrypted drives (BitLocker) are not read, nor the Windows partition when
+  Windows left it hibernated in a way that cannot be opened.
+
+It can be turned off with `"other_drives": false` in `bootvoice.json`.
+
 ### Internal disk of this computer
 
 The last entry in the list is "Internal disk of this computer". It boots the
@@ -179,6 +197,10 @@ avoid a loop. Bootvoice comes back and says so when it starts.
 ### Without sound
 
 Bootvoice is never silent: without a sound card it uses the internal PC speaker.
+
+If a monitor or TV is connected through HDMI or DisplayPort, speech also
+comes out of it, besides the sound card. Intel graphics are included; with
+AMD and NVIDIA it may or may not work, depending on the computer.
 
 Many laptops have no such speaker. If a computer stays silent, Bootvoice
 leaves a report on the drive, `bootvoice/diag.log`. The guide
@@ -231,6 +253,9 @@ Changes made with the keyboard (language, rate, volume) are saved there.
 - `local_disk_entry`: show the "Internal disk of this computer" entry.
 - `remember_last`: start the list at the last chosen image (Bootvoice stores
   it in `last_image`).
+- `other_drives`: also look for images on the other drives.
+- `hdmi_audio`: also speak through HDMI or DisplayPort when a monitor with
+  sound is connected.
 - `aliases`: the name to read for each image.
 
 Bootvoice also uses the `menu_alias` entries of `ventoy.json`.

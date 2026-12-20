@@ -157,6 +157,24 @@ basta con Enter para volver a él. Inicio lleva a la primera.
 Nota: con Bloq Mayús activado, H, L y R saltan a imágenes en lugar de ser
 órdenes. F1 siempre es la ayuda.
 
+### Imágenes en otras unidades
+
+Bootvoice también busca imágenes en las otras unidades del equipo: discos
+internos y otras memorias o discos USB. Se leen después de las de la memoria,
+con "en otra unidad" al final: "4 de 6, Ubuntu 24.04, en otra unidad".
+
+- Sistemas de archivos: NTFS, exFAT, FAT, ext4 y XFS. Las unidades se abren
+  solo para lectura: Bootvoice no cambia nada en ellas.
+- Busca hasta cuatro carpetas de profundidad (por ejemplo
+  `Usuarios\Ana\Descargas`) y salta las carpetas del sistema (`Windows`,
+  `Archivos de programa`, `AppData`, `/usr`...). Una partición con un archivo
+  `.ventoyignore` en la raíz no se revisa.
+- Al elegir una, Ventoy la arranca como en su modo "explorar" (F2).
+- No se leen unidades cifradas (BitLocker) ni la partición de Windows si
+  Windows quedó en hibernación de forma que no se pueda abrir.
+
+Se puede desactivar con `"other_drives": false` en `bootvoice.json`.
+
 ### Disco interno del equipo
 
 La última entrada de la lista es "Disco interno del equipo". Arranca el
@@ -183,6 +201,10 @@ no quedar en un ciclo. Vuelve Bootvoice y lo dice al empezar.
 
 Bootvoice nunca queda en silencio: si no encuentra tarjeta de sonido, usa
 pitidos del altavoz interno del PC.
+
+Si hay un monitor o televisor conectado por HDMI o DisplayPort, la voz sale
+también por él, además de la tarjeta de sonido. Incluye los gráficos Intel;
+con AMD y NVIDIA puede funcionar o no, según el equipo.
 
 Muchos portátiles no tienen ese altavoz. Si un equipo queda en silencio,
 Bootvoice deja un informe en la memoria, `bootvoice/diag.log`. La guía
@@ -237,6 +259,9 @@ Los cambios hechos con el teclado (idioma, velocidad, volumen) se guardan ahí.
 - `local_disk_entry`: mostrar la entrada "Disco interno del equipo".
 - `remember_last`: empezar la lista en la última imagen elegida (Bootvoice
   la guarda en `last_image`).
+- `other_drives`: buscar imágenes también en las otras unidades.
+- `hdmi_audio`: hablar también por HDMI o DisplayPort si hay un monitor con
+  sonido conectado.
 - `aliases`: nombre que se leerá para cada imagen.
 
 Bootvoice también usa los alias de `menu_alias` de `ventoy.json`.
