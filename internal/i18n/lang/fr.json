@@ -6,6 +6,7 @@
         "local_disk": "Disque interne de l'ordinateur",
         "other_drive": "sur un autre disque",
         "oneshot_failed": "Attention : l'image choisie n'a pas pu démarrer, car le démarrage ne peut pas écrire sur cette clé. Formatez la partition de la clé en exFAT, le format habituel de Ventoy.",
+        "boot_failed": "Attention : l'image choisie n'a pas pu démarrer.",
         "welcome": "Bootvoice, sélecteur d'images parlant.",
         "instructions": "Utilisez les flèches haut et bas pour choisir. Entrée pour démarrer. H pour l'aide. Échap pour le menu de Ventoy.",
         "help": "Aide. Flèches haut et bas : parcourir la liste. Entrée : démarrer l'image choisie. Une lettre : aller à l'image suivante qui commence par cette lettre ; pour H, L et R, maintenez Majuscule et appuyez sur la lettre. R : répéter. H ou F1 : cette aide. Plus et moins : vitesse de la voix. Page précédente et Page suivante : volume. L : changer de langue. Échap : menu normal de Ventoy.",

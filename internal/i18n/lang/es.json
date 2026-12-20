@@ -6,6 +6,7 @@
         "local_disk": "Disco interno del equipo",
         "other_drive": "en otra unidad",
         "oneshot_failed": "Atención: no se pudo arrancar la imagen elegida, porque el arranque no puede escribir en esta memoria. Formatee la partición de la memoria con exFAT, el formato normal de Ventoy.",
+        "boot_failed": "Atención: no se pudo arrancar la imagen elegida.",
         "welcome": "Bootvoice, selector hablado de imágenes.",
         "instructions": "Use flechas arriba y abajo para elegir. Enter para arrancar. H para ayuda. Escape para el menú de Ventoy.",
         "help": "Ayuda. Flechas arriba y abajo: moverse por la lista. Enter: arrancar la imagen elegida. Una letra: saltar a la siguiente imagen con esa letra; para H, L y R, use Mayúsculas y la letra. R: repetir. H o F1: esta ayuda. Más y menos: velocidad de la voz. Re Pág y Av Pág: volumen. L: cambiar idioma. Escape: menú normal de Ventoy.",

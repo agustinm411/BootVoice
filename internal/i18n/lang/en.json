@@ -6,6 +6,7 @@
         "local_disk": "Internal disk of this computer",
         "other_drive": "on another drive",
         "oneshot_failed": "Warning: the chosen image could not be started, because the boot loader cannot write to this drive. Format the drive's partition with exFAT, Ventoy's usual format.",
+        "boot_failed": "Warning: the chosen image could not be started.",
         "welcome": "Bootvoice, spoken image selector.",
         "instructions": "Use up and down arrows to choose. Enter to boot. H for help. Escape for the Ventoy menu.",
         "help": "Help. Up and down arrows: move through the list. Enter: boot the chosen image. A letter: jump to the next image starting with that letter; for H, L and R, hold Shift and press the letter. R: repeat. H or F1: this help. Plus and minus: speech rate. Page Up and Page Down: volume. L: change language. Escape: normal Ventoy menu.",

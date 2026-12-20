@@ -6,6 +6,7 @@
         "local_disk": "Disco interno do computador",
         "other_drive": "em outra unidade",
         "oneshot_failed": "Atenção: não foi possível iniciar a imagem escolhida, porque a inicialização não consegue gravar neste pendrive. Formate a partição do pendrive com exFAT, o formato normal do Ventoy.",
+        "boot_failed": "Atenção: não foi possível iniciar a imagem escolhida.",
         "welcome": "Bootvoice, seletor falado de imagens.",
         "instructions": "Use as setas para cima e para baixo para escolher. Enter para iniciar. H para ajuda. Escape para o menu do Ventoy.",
         "help": "Ajuda. Setas para cima e para baixo: percorrer a lista. Enter: iniciar a imagem escolhida. Uma letra: ir para a próxima imagem com essa letra; para H, L e R, use Shift e a letra. R: repetir. H ou F1: esta ajuda. Mais e menos: velocidade da voz. Page Up e Page Down: volume. L: mudar o idioma. Escape: menu normal do Ventoy.",

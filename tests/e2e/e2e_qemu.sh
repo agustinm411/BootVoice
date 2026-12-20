@@ -333,6 +333,7 @@ otherdisk_test() {
         wait_exit 60
         WITH_OTHER=1 qemu_start "$fw" "otherdisk-$fw-3"
         wait_for "otherdisk-$fw-3" "decir: .*de 3, Gamma, en otra unidad" && ok "[otherdisk $fw] volvió a Bootvoice" || ko "[otherdisk $fw] no volvió a Bootvoice"
+        grep -a "arranque anterior falló" "$W/otherdisk-$fw-3.log"
         kill "$QPID" 2>/dev/null; wait "$QPID" 2>/dev/null
     done
 }

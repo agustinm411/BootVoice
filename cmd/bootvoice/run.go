@@ -184,9 +184,16 @@ func cmdRun(args []string) error {
 	}
 	// Si el pedido anterior sigue en grubenv, GRUB no pudo borrarlo (save_env
 	// falla en esta memoria) y por seguridad no arrancó la imagen.
-	staleNext := ""
+	staleNext, grubErr := "", ""
 	if env, err := grubenv.Load(filepath.Join(*root, "bootvoice", "grubenv")); err == nil {
 		staleNext = env.Get("bv_next")
+		grubErr = env.Get("bv_err")
+	}
+	if grubErr != "" {
+		log.Printf("aviso: el arranque anterior falló: %s", grubErr)
+		if err := grubenv.Update(filepath.Join(*root, "bootvoice", "grubenv"), func(e *grubenv.Env) { e.Set("bv_err", "") }); err != nil {
+			log.Printf("no se pudo borrar bv_err: %v", err)
+		}
 	}
 	if staleNext != "" {
 		log.Printf("aviso: GRUB no pudo borrar el pedido anterior (%s); se borra desde Linux", staleNext)
@@ -233,6 +240,8 @@ func cmdRun(args []string) error {
 	sel := selector.New(cat, cfg, imgs, ventoyjson.Aliases(vj), eng, act)
 	if staleNext != "" {
 		sel.SetNotice("oneshot_failed")
+	} else if grubErr != "" {
+		sel.SetNotice("boot_failed")
 	}
 	for i, im := range sel.Images() {
 		log.Printf("%d. %s  [%s]", i+1, im.Name, im.Path)
