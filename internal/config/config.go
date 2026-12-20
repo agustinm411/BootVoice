@@ -10,6 +10,7 @@
 //	    "idle_repeat_seconds": 30,
 //	    "remember_last": true,
 //	    "hdmi_audio": true,
+//	    "other_drives": true,
 //	    "last_image": "/iso/ubuntu.iso",
 //	    "aliases": { "/iso/win11.iso": "Windows 11 de la oficina" }
 //	}
@@ -45,10 +46,12 @@ type Config struct {
 	LastImage    string `json:"last_image"`
 	// HDMIAudio: hablar también por HDMI/DisplayPort si hay un monitor conectado.
 	HDMIAudio bool `json:"hdmi_audio"`
+	// OtherDrives: buscar imágenes también en las otras unidades del equipo.
+	OtherDrives bool `json:"other_drives"`
 }
 
 func Default() Config {
-	return Config{Language: "es", Rate: 160, Volume: 80, IdleRepeat: 30, LocalDisk: true, Aliases: map[string]string{}, RememberLast: true, HDMIAudio: true}
+	return Config{Language: "es", Rate: 160, Volume: 80, IdleRepeat: 30, LocalDisk: true, Aliases: map[string]string{}, RememberLast: true, HDMIAudio: true, OtherDrives: true}
 }
 
 // Clamp corrige valores fuera de rango.
@@ -103,7 +106,7 @@ func ventoyjsonTrimBOM(b []byte) []byte {
 }
 
 // Save guarda language, voice, rate, volume, idle_repeat_seconds,
-// local_disk_entry, remember_last, last_image y hdmi_audio, conservando el resto del
+// local_disk_entry, remember_last, last_image, hdmi_audio y other_drives, conservando el resto del
 // archivo (target_accessibility, de versiones anteriores, se quita). Si el archivo existente es inválido, lo reemplaza
 // (dejando copia .bak).
 func Save(path string, c Config) error {
@@ -125,6 +128,7 @@ func Save(path string, c Config) error {
 	root.Obj.Set("local_disk_entry", &ventoyjson.Value{Raw: json.RawMessage(strconv.FormatBool(c.LocalDisk))})
 	root.Obj.Set("remember_last", &ventoyjson.Value{Raw: json.RawMessage(strconv.FormatBool(c.RememberLast))})
 	root.Obj.Set("hdmi_audio", &ventoyjson.Value{Raw: json.RawMessage(strconv.FormatBool(c.HDMIAudio))})
+	root.Obj.Set("other_drives", &ventoyjson.Value{Raw: json.RawMessage(strconv.FormatBool(c.OtherDrives))})
 	if c.LastImage != "" || root.Obj.Get("last_image") != nil {
 		root.Obj.Set("last_image", ventoyjson.String(c.LastImage))
 	}

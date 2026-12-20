@@ -11,6 +11,8 @@
 #  y se comprueba que Bootvoice siga siendo usable.
 #  Modo "local": con un disco interno de prueba (GRUB que escribe una marca),
 #  se elige "Disco interno del equipo" y debe arrancar ese disco, en BIOS y UEFI.
+#  Modo "otherdisk": un segundo disco (ext4) con gamma.iso. Bootvoice debe
+#  listarla ("en otra unidad"), arrancarla una vez y volver, en BIOS y UEFI.
 #  Modo "bootnext" (UEFI): el disco interno va primero en el orden de arranque
 #  y la memoria se elige "con el menú del equipo" (primer arranque con la
 #  memoria primero). Al reiniciar debe volver a la memoria (BootNext) y
@@ -36,7 +38,7 @@ FS=${FS:-exfat}
 export MTOOLS_SKIP_CHECK=1
 FAIL=0
 mkdir -p "$W/mnt"
-[ "$MODES" = all ] && MODES="bios uefi nosound local bootnext"
+[ "$MODES" = all ] && MODES="bios uefi nosound local bootnext otherdisk"
 
 say() { printf '%s\n' "$*"; }
 ok() { say "OK   $*"; }
@@ -50,7 +52,7 @@ mkiso() {
         "menuentry \"$n\" { echo \"MARKER_BOOTED_$n\"; sleep 2; halt; }" > "$d/boot/grub/grub.cfg"
     grub-mkrescue -o "$W/$n.iso" "$d" >/dev/null 2>&1
 }
-mkiso alpha; mkiso beta
+mkiso alpha; mkiso beta; mkiso gamma
 
 if [ ! -d "$W/ventoy-$VENTOY_VER" ]; then
     curl -sSfL -o "$W/ventoy.tgz" \
@@ -146,6 +148,7 @@ qemu_start() {
     local disk=() ub=0 db=1
     [ -n "${DISK_FIRST:-}" ] && ub=1 db=0
     [ -n "${WITH_DISK:-}" ] && disk=(-drive file="$W/disk.img",format=raw,if=none,id=hd -device ide-hd,drive=hd,bus=ide.0,"bootindex=$db")
+    [ -n "${WITH_OTHER:-}" ] && disk+=(-drive file="$W/other.img",format=raw,if=none,id=od -device ide-hd,drive=od,bus=ide.1)
     rm -f "$W/mon.sock" "$W/$tag.log" "$W/$tag.wav"
     local snd=(-machine q35 -device intel-hda -device hda-duplex,audiodev=snd0)
     [ "$mode" = nosound ] && snd=(-machine q35,pcspk-audiodev=snd0)
@@ -295,8 +298,46 @@ bootnext_test() {
     wait_exit 60
 }
 
+# Otro disco con una imagen: partición ext4 (sin montar: mkfs.ext4 -d).
+mkother() {
+    rm -rf "$W/otro" "$W/other.img"
+    mkdir -p "$W/otro/isos"; cp "$W/gamma.iso" "$W/otro/isos/"
+    truncate -s 64M "$W/other.img"
+    parted -s "$W/other.img" mklabel gpt mkpart datos ext4 1MiB 100%
+    mkfs.ext4 -q -F -E offset=1048576 -L OTRO -d "$W/otro" "$W/other.img" 60M
+}
+
+otherdisk_test() {
+    local fw
+    mkother
+    for fw in bios uefi; do
+        say "===== otherdisk ($fw)"
+        newusb
+        mountp1
+        mkdir -p "$W/mnt/iso"; cp "$W/alpha.iso" "$W/mnt/iso/"
+        "$REPO/scripts/install.sh" --from "$OUT" --yes --force "$W/mnt" >/dev/null || ko "[otherdisk $fw] instalación"
+        umountp1
+        WITH_OTHER=1 qemu_start "$fw" "otherdisk-$fw-1"
+        wait_for "otherdisk-$fw-1" "1 de 3, Alpha" || { ko "[otherdisk $fw] Bootvoice no arrancó"; kill $QPID 2>/dev/null; continue; }
+        grep -aq "otra unidad .*: 1 imágenes" "$W/otherdisk-$fw-1.log" && ok "[otherdisk $fw] encontró la imagen del otro disco" || ko "[otherdisk $fw] no revisó el otro disco"
+        sleep 3
+        mon "sendkey down"
+        wait_for "otherdisk-$fw-1" "decir: 2 de 3, Gamma, en otra unidad" 30 && ok "[otherdisk $fw] anuncia 'Gamma, en otra unidad'" || ko "[otherdisk $fw] anuncio"
+        mon "sendkey ret"; sleep 1; mon "sendkey ret"
+        wait_for "otherdisk-$fw-1" "pedido one-shot: DRIVE:" 30 && ok "[otherdisk $fw] pedido DRIVE" || ko "[otherdisk $fw] pedido"
+        wait_exit 90
+        WITH_OTHER=1 qemu_start "$fw" "otherdisk-$fw-2"
+        wait_for "otherdisk-$fw-2" "MARKER_BOOTED_gamma" 180 && ok "[otherdisk $fw] arrancó gamma desde el otro disco" || ko "[otherdisk $fw] no arrancó gamma"
+        wait_exit 60
+        WITH_OTHER=1 qemu_start "$fw" "otherdisk-$fw-3"
+        wait_for "otherdisk-$fw-3" "decir: .*de 3, Gamma, en otra unidad" && ok "[otherdisk $fw] volvió a Bootvoice" || ko "[otherdisk $fw] no volvió a Bootvoice"
+        kill "$QPID" 2>/dev/null; wait "$QPID" 2>/dev/null
+    done
+}
+
 # ------------------------------------------------------------ prueba
 for mode in $MODES; do
+    if [ "$mode" = otherdisk ]; then otherdisk_test; continue; fi
     if [ "$mode" = bootnext ]; then bootnext_test; continue; fi
     if [ "$mode" = nosound ]; then nosound_test; continue; fi
     if [ "$mode" = local ]; then local_test; continue; fi

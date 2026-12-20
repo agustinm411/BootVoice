@@ -50,6 +50,7 @@ type actions struct {
 	noReboot bool
 	eng      *speech.Engine
 	log      *logger
+	drives   []system.Drive // otras unidades montadas
 }
 
 func (a *actions) request(target string) error {
@@ -61,8 +62,30 @@ func (a *actions) request(target string) error {
 	return nil
 }
 
-func (a *actions) Boot(path string) error { return a.request(path) }
-func (a *actions) VentoyMenu() error      { return a.request("VENTOY_MENU") }
+func (a *actions) Boot(path string) error {
+	uuid, p, other := images.ParseDrivePath(path)
+	if !other {
+		return a.request(path)
+	}
+	for _, d := range a.drives {
+		if d.UUID != uuid {
+			continue
+		}
+		st, err := os.Stat(filepath.Join(d.Mount, filepath.FromSlash(p)))
+		if err != nil {
+			a.log.Printf("%s: %v", path, err)
+			return err
+		}
+		if err := install.SetNextDrive(a.root, uuid, p, images.VentoyType(p), st.Size()); err != nil {
+			a.log.Printf("error al escribir grubenv: %v", err)
+			return err
+		}
+		a.log.Printf("pedido one-shot: %s (%s, %d bytes)", path, d.Dev, st.Size())
+		return nil
+	}
+	return fmt.Errorf("no está la unidad %s", uuid)
+}
+func (a *actions) VentoyMenu() error { return a.request("VENTOY_MENU") }
 func (a *actions) SaveConfig(c config.Config) {
 	if err := config.Save(filepath.Join(a.root, "bootvoice.json"), c); err != nil {
 		a.log.Printf("no se pudo guardar bootvoice.json: %v", err)
@@ -130,12 +153,12 @@ func cmdRun(args []string) error {
 	if err != nil {
 		return err
 	}
-	mounted := ""
+	mounted, usbDev := "", ""
 	if *root == "" {
 		*root = defaultMount
 		l := cat.Get("es")
 		eng.SetVoice(l.Voice)
-		system.WaitAndMount(*root, time.Second, func(i int) {
+		usbDev = system.WaitAndMount(*root, time.Second, func(i int) {
 			switch {
 			case i == 2:
 				eng.Say(l.T("searching"), selector.Cue{Kind: selector.CueInfo})
@@ -144,7 +167,7 @@ func cmdRun(args []string) error {
 			}
 		})
 		mounted = *root
-		log.Printf("memoria montada en %s", *root)
+		log.Printf("memoria montada en %s (%s)", *root, usbDev)
 	}
 	diag.SetRoot(*root)
 
@@ -189,7 +212,24 @@ func cmdRun(args []string) error {
 		log.Printf("error al buscar imágenes: %v", err)
 	}
 
-	act := &actions{root: *root, noReboot: *noReboot, eng: eng, log: log}
+	// Imágenes de otras unidades (discos internos, otras memorias).
+	var drives []system.Drive
+	if cfg.OtherDrives && usbDev != "" {
+		drives = system.MountOthers(usbDev, "/mnt/otras")
+		for _, d := range drives {
+			found, err := images.Scan(d.Mount, images.Options{Other: true, MaxDepth: 4,
+				Deadline: time.Now().Add(4 * time.Second)})
+			if err != nil {
+				log.Printf("%s: %v", d.Dev, err)
+			}
+			log.Printf("otra unidad %s (%s, %s): %d imágenes", d.Dev, d.FS, d.UUID, len(found))
+			for _, im := range found {
+				imgs = append(imgs, images.Image{Path: images.DrivePath(d.UUID, im.Path)})
+			}
+		}
+	}
+
+	act := &actions{root: *root, noReboot: *noReboot, eng: eng, log: log, drives: drives}
 	sel := selector.New(cat, cfg, imgs, ventoyjson.Aliases(vj), eng, act)
 	if staleNext != "" {
 		sel.SetNotice("oneshot_failed")
@@ -248,6 +288,7 @@ func cmdRun(args []string) error {
 	}
 	restore()
 	diag.write() // otra vez: algunos controladores (HDMI) aparecen tarde
+	system.UnmountOthers(drives)
 	bootNext(log.Printf)
 	log.Printf("reiniciando")
 	return system.Reboot(mounted)

@@ -10,6 +10,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 
 	"github.com/agustinm411/bootvoice/internal/config"
@@ -140,6 +141,19 @@ func Uninstall(root string) error {
 // SetNext escribe el pedido one-shot (lo usa también el selector).
 func SetNext(root, target string) error {
 	return grubenv.Update(Paths{root}.GrubEnv(), func(e *grubenv.Env) { e.Set("bv_next", target) })
+}
+
+// SetNextDrive pide arrancar una imagen de otra unidad: bv_next=DRIVE y los
+// datos que necesita ventoy_grub.cfg (uuid del sistema de archivos, ruta,
+// tipo de Ventoy y tamaño en bytes).
+func SetNextDrive(root, uuid, path, typ string, size int64) error {
+	return grubenv.Update(Paths{root}.GrubEnv(), func(e *grubenv.Env) {
+		e.Set("bv_uuid", uuid)
+		e.Set("bv_path", path)
+		e.Set("bv_type", typ)
+		e.Set("bv_size", strconv.FormatInt(size, 10))
+		e.Set("bv_next", "DRIVE")
+	})
 }
 
 func loadState(p Paths) state {

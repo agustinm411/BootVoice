@@ -118,6 +118,9 @@ func (s *Selector) setLang(l *i18n.Lang) {
 		} else {
 			s.imgs[i].Name = names.Spoken(s.imgs[i].Path, l)
 		}
+		if _, _, other := images.ParseDrivePath(s.imgs[i].Path); other {
+			s.imgs[i].Name += ", " + s.t("other_drive")
+		}
 	}
 }
 
