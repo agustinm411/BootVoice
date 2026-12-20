@@ -11,8 +11,9 @@
 #  y se comprueba que Bootvoice siga siendo usable.
 #  Modo "local": con un disco interno de prueba (GRUB que escribe una marca),
 #  se elige "Disco interno del equipo" y debe arrancar ese disco, en BIOS y UEFI.
-#  Modo "otherdisk": un segundo disco (ext4) con gamma.iso. Bootvoice debe
-#  listarla ("en otra unidad"), arrancarla una vez y volver, en BIOS y UEFI.
+#  Modo "otherdisk": un segundo disco (ext4) con gamma.iso. En UEFI Bootvoice
+#  debe listarla ("en otra unidad"), arrancarla una vez y volver; en BIOS no
+#  debe listarla (Ventoy no la arranca).
 #  Modo "bootnext" (UEFI): el disco interno va primero en el orden de arranque
 #  y la memoria se elige "con el menú del equipo" (primer arranque con la
 #  memoria primero). Al reiniciar debe volver a la memoria (BootNext) y
@@ -322,6 +323,11 @@ otherdisk_test() {
         "$REPO/scripts/install.sh" --from "$OUT" --yes --force "$W/mnt" >/dev/null || ko "[otherdisk $fw] instalación"
         umountp1
         WITH_OTHER=1 qemu_start "$fw" "otherdisk-$fw-1"
+        if [ "$fw" = bios ]; then
+            wait_for "otherdisk-$fw-1" "1 de 2, Alpha" && ok "[otherdisk bios] no lista otras unidades" || { ko "[otherdisk bios] lista"; show_log "otherdisk-$fw-1"; }
+            kill "$QPID" 2>/dev/null; wait "$QPID" 2>/dev/null
+            continue
+        fi
         wait_for "otherdisk-$fw-1" "1 de 3, Alpha" || { ko "[otherdisk $fw] Bootvoice no arrancó"; show_log "otherdisk-$fw-1"; kill $QPID 2>/dev/null; continue; }
         grep -aq "otra unidad .*: 1 imágenes" "$W/otherdisk-$fw-1.log" && ok "[otherdisk $fw] encontró la imagen del otro disco" || ko "[otherdisk $fw] no revisó el otro disco"
         sleep 3

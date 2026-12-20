@@ -167,6 +167,8 @@ drive".
   skips system folders (`Windows`, `Program Files`, `AppData`, `/usr`...). A
   partition with a `.ventoyignore` file at its root is not searched.
 - When you choose one, Ventoy boots it as in its "browse" mode (F2).
+- UEFI mode only. In legacy BIOS Ventoy does not manage to boot them, so they
+  are not listed.
 - Encrypted drives (BitLocker) are not read, nor the Windows partition when
   Windows left it hibernated in a way that cannot be opened.
 

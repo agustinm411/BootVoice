@@ -21,7 +21,7 @@ Primera versión. Incluye todo lo de 0.0.1-rc.1 y además:
   tal como es; el lector de pantalla se activa como indique cada sistema.
   Las entradas que dejaban versiones anteriores en `ventoy.json` se quitan.
 - Imágenes en otras unidades: discos internos y otras memorias (NTFS, exFAT,
-  FAT, ext4, XFS), solo lectura. Se leen con "en otra unidad" al final.
+  FAT, ext4, XFS), solo lectura, en modo UEFI. Se leen con "en otra unidad" al final.
 - Sonido por HDMI y DisplayPort: si hay un monitor con sonido conectado, la
   voz sale también por él (gráficos Intel; AMD y NVIDIA según el equipo).
 

@@ -221,7 +221,9 @@ func cmdRun(args []string) error {
 
 	// Imágenes de otras unidades (discos internos, otras memorias).
 	var drives []system.Drive
-	if cfg.OtherDrives && usbDev != "" {
+	// Solo en UEFI: en BIOS antiguo Ventoy no llega a arrancar una imagen de
+	// otro disco (probado en QEMU con Ventoy 1.1.19).
+	if cfg.OtherDrives && usbDev != "" && system.UEFI() {
 		drives = system.MountOthers(usbDev, "/mnt/otras")
 		for _, d := range drives {
 			found, err := images.Scan(d.Mount, images.Options{Other: true, MaxDepth: 4,

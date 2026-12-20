@@ -170,6 +170,8 @@ con "en otra unidad" al final: "4 de 6, Ubuntu 24.04, en otra unidad".
   `Archivos de programa`, `AppData`, `/usr`...). Una partición con un archivo
   `.ventoyignore` en la raíz no se revisa.
 - Al elegir una, Ventoy la arranca como en su modo "explorar" (F2).
+- Solo en modo UEFI. En BIOS antiguo Ventoy no llega a arrancarlas y no se
+  listan.
 - No se leen unidades cifradas (BitLocker) ni la partición de Windows si
   Windows quedó en hibernación de forma que no se pueda abrir.
 
