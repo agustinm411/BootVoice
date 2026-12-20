@@ -18,6 +18,9 @@ Primera versión. Incluye todo lo de 0.0.1-rc.1 y además:
 - Manual de usuario integrado: H o F1 lo abren y se lee por secciones y
   párrafos. Incluye instalación, uso, solución de problemas y glosario, en
   los cuatro idiomas, y se incluye en la carpeta `docs` del ZIP.
+- Arreglo: con un monitor o televisor HDMI conectado, la voz podía cortarse.
+  Una salida HDMI lenta frenaba la salida principal; ahora cada salida tiene
+  su propia cola.
 - Textos en español de Chile con tuteo. Los mensajes de error dicen qué hacer.
 
 - Portugués de Brasil y francés. La tecla L recorre los idiomas en orden

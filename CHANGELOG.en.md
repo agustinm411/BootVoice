@@ -18,6 +18,8 @@ First version. Includes everything in 0.0.1-rc.1, plus:
 - Built-in user manual: H or F1 opens it; it is read by sections and
   paragraphs. It covers installation, use, troubleshooting and a glossary,
   in all four languages, and ships in the ZIP's `docs` folder.
+- Fix: with an HDMI monitor or TV connected, speech could cut out. A slow
+  HDMI output held back the main output; now each output has its own queue.
 - Spanish texts in Chilean Spanish, informal "tú". Error messages say what
   to do.
 

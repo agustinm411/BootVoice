@@ -157,9 +157,7 @@ func (e *Engine) Say(text string, cue selector.Cue) {
 	go func() {
 		errE := es.Wait()
 		errA := ap.Wait()
-		for _, x := range xcmds {
-			x.Wait()
-		}
+		waitExtras(xcmds, extraGrace)
 		e.mu.Lock()
 		killed := u.killed
 		if e.cur == u {
@@ -282,6 +280,31 @@ func (e *Engine) Tone(freq float64, d time.Duration) error {
 // wavHeader es el tamaño de la cabecera WAV que escribe espeak-ng --stdout.
 const wavHeader = 44
 
+// extraGrace es cuánto se espera a las salidas adicionales después de que
+// termina la principal (HDMI empieza con algo de retraso).
+const extraGrace = 3 * time.Second
+
+// waitExtras espera a las salidas adicionales como máximo d; las que siguen
+// después (un HDMI trabado) se terminan.
+func waitExtras(cmds []*exec.Cmd, d time.Duration) {
+	if len(cmds) == 0 {
+		return
+	}
+	done := make(chan struct{})
+	go func() {
+		for _, x := range cmds {
+			x.Wait()
+		}
+		close(done)
+	}()
+	select {
+	case <-done:
+	case <-time.After(d):
+		killAll(cmds)
+		<-done
+	}
+}
+
 func killAll(cmds []*exec.Cmd) {
 	for _, c := range cmds {
 		if c.Process != nil {
@@ -290,22 +313,25 @@ func killAll(cmds []*exec.Cmd) {
 	}
 }
 
-// fanOut copia la voz a la salida principal y a las adicionales. Una salida
-// adicional que falla se deja de lado; si falla la principal, se corta.
+// fanOut copia la voz a la salida principal y a las adicionales. La salida
+// principal nunca espera a las adicionales: cada adicional tiene su propia
+// cola, así un HDMI lento o trabado no corta la voz principal. Una salida
+// adicional que falla, o se atrasa más de maxSpool bytes, se deja de lado; si
+// falla la principal, se corta.
 func fanOut(r io.Reader, main io.WriteCloser, extras []io.WriteCloser) {
+	spools := make([]*spool, len(extras))
+	for i, x := range extras {
+		spools[i] = newSpool(x)
+	}
 	buf := make([]byte, 8192)
 	for {
 		n, err := r.Read(buf)
 		if n > 0 {
-			for i, x := range extras {
-				if x != nil {
-					if _, werr := x.Write(buf[:n]); werr != nil {
-						x.Close()
-						extras[i] = nil
-					}
-				}
+			b := append([]byte(nil), buf[:n]...)
+			for _, s := range spools {
+				s.push(b)
 			}
-			if _, werr := main.Write(buf[:n]); werr != nil {
+			if _, werr := main.Write(b); werr != nil {
 				break
 			}
 		}
@@ -314,9 +340,80 @@ func fanOut(r io.Reader, main io.WriteCloser, extras []io.WriteCloser) {
 		}
 	}
 	main.Close()
-	for _, x := range extras {
-		if x != nil {
-			x.Close()
+	for _, s := range spools {
+		s.close()
+	}
+}
+
+// maxSpool es lo máximo que se guarda para una salida adicional atrasada:
+// unos 3 minutos de voz (22050 Hz, 16 bits, mono).
+const maxSpool = 8 << 20
+
+// spool es la cola de una salida adicional, escrita por su propia gorrutina.
+type spool struct {
+	mu     sync.Mutex
+	cond   *sync.Cond
+	w      io.WriteCloser
+	bufs   [][]byte
+	size   int
+	closed bool
+	dead   bool
+}
+
+func newSpool(w io.WriteCloser) *spool {
+	s := &spool{w: w}
+	s.cond = sync.NewCond(&s.mu)
+	go s.run()
+	return s
+}
+
+func (s *spool) push(b []byte) {
+	s.mu.Lock()
+	if s.dead {
+		s.mu.Unlock()
+		return
+	}
+	if s.size+len(b) > maxSpool {
+		s.dead, s.bufs = true, nil
+		s.cond.Signal()
+		s.mu.Unlock()
+		s.w.Close() // destraba un Write en curso
+		return
+	}
+	s.bufs = append(s.bufs, b)
+	s.size += len(b)
+	s.cond.Signal()
+	s.mu.Unlock()
+}
+
+func (s *spool) close() {
+	s.mu.Lock()
+	s.closed = true
+	s.cond.Signal()
+	s.mu.Unlock()
+}
+
+func (s *spool) run() {
+	for {
+		s.mu.Lock()
+		for len(s.bufs) == 0 && !s.closed && !s.dead {
+			s.cond.Wait()
+		}
+		if s.dead || len(s.bufs) == 0 {
+			s.mu.Unlock()
+			s.w.Close()
+			return
+		}
+		b := s.bufs[0]
+		s.bufs = s.bufs[1:]
+		s.size -= len(b)
+		s.mu.Unlock()
+		if _, err := s.w.Write(b); err != nil {
+			s.mu.Lock()
+			s.dead, s.bufs = true, nil
+			s.mu.Unlock()
+			s.w.Close()
+			return
 		}
 	}
 }
