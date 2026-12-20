@@ -7,6 +7,20 @@ and from CHANGELOG.md (`scripts/release-notes.sh`).
 
 First version. Includes everything in 0.0.1-rc.1, plus:
 
+- New name: **Speech-Enabled Boot** (formerly Bootvoice). Files and folders
+  become `speech-enabled-boot`. Installing over a drive with the earlier
+  version migrates the configuration, added languages and the previous Ventoy
+  configuration, and deletes the `bootvoice` folder. The name is spoken with
+  the English voice.
+- If the computer has more than one disk, at start it asks where to look for
+  images (Ventoy drive, each disk, or all). The choice is remembered
+  (`last_disk`). Backspace returns to the question.
+- Built-in user manual: H or F1 opens it; it is read by sections and
+  paragraphs. It covers installation, use, troubleshooting and a glossary,
+  in all four languages, and ships in the ZIP's `docs` folder.
+- Spanish texts in Chilean Spanish, informal "tú". Error messages say what
+  to do.
+
 - Brazilian Portuguese and French. The L key goes through the languages in
   alphabetical order.
 - The list starts at the last chosen image (`remember_last`, on by default).
@@ -17,11 +31,11 @@ First version. Includes everything in 0.0.1-rc.1, plus:
   picked with the computer's boot menu (F8, F12...). UEFI only; in legacy
   BIOS the drive must go first in the boot order.
 - Removed automatic speech in the chosen system (per-distribution rules).
-  Bootvoice boots each image as it is; the screen reader is turned on the
+  The program boots each image as it is; the screen reader is turned on the
   way each system provides.
   Entries left in `ventoy.json` by earlier versions are removed.
 - Images on other drives: internal disks and other USB drives (NTFS, exFAT,
-  FAT, ext4, XFS), read-only, in UEFI mode. They are read ending with "on another drive".
+  FAT, ext4, XFS), read-only, in UEFI mode. They are read ending with "on another disk".
 - Sound through HDMI and DisplayPort: if a monitor with sound is connected,
   speech also comes out of it (Intel graphics; AMD and NVIDIA depending on
   the computer).

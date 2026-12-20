@@ -93,6 +93,6 @@ for mode in bios uefi; do
     check $mode ""                  speech-enabled-boot   # vuelve a Speech-Enabled Boot
     check $mode "/iso/noexiste.iso" speech-enabled-boot   # destino inexistente: respaldo
 done
-# VENTOY_MENU se verifica a mano (el menú espera teclado): ver docs/fase0-informe.md
+# VENTOY_MENU se verifica a mano (el menú espera teclado): ver docs/historial/fase0-informe.md
 echo "Trabajo en: $W"
 exit $FAIL

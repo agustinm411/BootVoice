@@ -32,7 +32,7 @@ messages below are the English ones, shown when Windows is not in Spanish.
 
 ## Part 2. Open the program
 
-1. Go into the `speech-enabled-boot-VERSION` folder, find `speech-enabled-boot.exe` (press B
+1. Go into the `speech-enabled-boot-VERSION` folder, find `speech-enabled-boot.exe` (press S
    until you reach it) and press Enter.
 2. If "Windows protected your PC" appears: Tab to "More info", Enter, then
    Tab to "Run anyway" and Enter.

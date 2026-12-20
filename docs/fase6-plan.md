@@ -76,7 +76,7 @@ Cada etapa se prueba antes de pasar a la siguiente.
    opción "Todos los discos"; se recuerda la elección.
 3. **6D Textos.** Tuteo y mensajes completos en los cuatro idiomas.
 4. **6E Manual.** Manual en Markdown, incrustado en el programa; H lo abre:
-   flechas para párrafos, Re Pág/Av Pág… (ver manual) para secciones.
+   flechas abajo y arriba para párrafos, derecha e izquierda para secciones.
 5. **6F Cierre.** Pruebas, QEMU, construcción reproducible, documentación,
    informe.
 

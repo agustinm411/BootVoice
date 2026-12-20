@@ -7,6 +7,19 @@ publicación salen de aquí (`scripts/release-notes.sh`).
 
 Primera versión. Incluye todo lo de 0.0.1-rc.1 y además:
 
+- Nuevo nombre: **Speech-Enabled Boot** (antes Bootvoice). Archivos y
+  carpetas cambian a `speech-enabled-boot`. Al instalar sobre una memoria con
+  la versión anterior, se migran la configuración, los idiomas agregados y la
+  configuración previa de Ventoy, y se borra la carpeta `bootvoice`. El nombre
+  se dice con la voz inglesa.
+- Si el equipo tiene más de un disco, al empezar se pregunta en cuál buscar
+  las imágenes (memoria Ventoy, cada disco, o todos). Se recuerda la elección
+  (`last_disk`). Retroceso vuelve a la pregunta.
+- Manual de usuario integrado: H o F1 lo abren y se lee por secciones y
+  párrafos. Incluye instalación, uso, solución de problemas y glosario, en
+  los cuatro idiomas, y se incluye en la carpeta `docs` del ZIP.
+- Textos en español de Chile con tuteo. Los mensajes de error dicen qué hacer.
+
 - Portugués de Brasil y francés. La tecla L recorre los idiomas en orden
   alfabético.
 - La lista empieza en la última imagen elegida (`remember_last`, activado por
@@ -17,11 +30,11 @@ Primera versión. Incluye todo lo de 0.0.1-rc.1 y además:
   con el menú de arranque del equipo (F8, F12...). Solo en UEFI; en BIOS
   antiguo la memoria tiene que ir primero en el orden de arranque.
 - Se quitó la voz automática en el sistema elegido (reglas por distribución).
-  Bootvoice arranca cada imagen tal como es; el lector de pantalla se activa
+  El programa arranca cada imagen tal como es; el lector de pantalla se activa
   como indique cada sistema.
   Las entradas que dejaban versiones anteriores en `ventoy.json` se quitan.
 - Imágenes en otras unidades: discos internos y otras memorias (NTFS, exFAT,
-  FAT, ext4, XFS), solo lectura, en modo UEFI. Se leen con "en otra unidad" al final.
+  FAT, ext4, XFS), solo lectura, en modo UEFI. Se leen con "en otro disco" al final.
 - Sonido por HDMI y DisplayPort: si hay un monitor con sonido conectado, la
   voz sale también por él (gráficos Intel; AMD y NVIDIA según el equipo).
 

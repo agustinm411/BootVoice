@@ -11,10 +11,10 @@ cat <<NOTES
 ## Español
 $es
 
-Instalación desde Windows: descomprima el ZIP de Windows y abra \`speech-enabled-boot.exe\`. Desde Linux: descomprima el ZIP de Linux y ejecute \`sudo ./install.sh /dev/sdX\` (memoria con Ventoy). Ver README.md.
+Instalación desde Windows: descomprime el ZIP de Windows y abre \`speech-enabled-boot.exe\`. Desde Linux: descomprime el ZIP de Linux y ejecuta \`sudo ./install.sh /dev/sdX\` (memoria con Ventoy). El manual de usuario está en la carpeta docs del ZIP y en el programa (tecla H o F1). Ver README.md.
 
 ## English
 $en
 
-Install from Windows: extract the Windows ZIP and open \`speech-enabled-boot.exe\`. From Linux: extract the Linux ZIP and run \`sudo ./install.sh /dev/sdX\` (drive with Ventoy). See README.en.md.
+Install from Windows: extract the Windows ZIP and open \`speech-enabled-boot.exe\`. From Linux: extract the Linux ZIP and run \`sudo ./install.sh /dev/sdX\` (drive with Ventoy). The user manual is in the ZIP's docs folder and in the program (H or F1 key). See README.en.md.
 NOTES
