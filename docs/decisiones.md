@@ -32,7 +32,7 @@ que siguen vigentes y se registran las nuevas.
 
 ## D-004 Nuevo nombre: Speech-Enabled Boot
 
-- Fecha: 20-12-2026. Estado: implementada.
+- Fecha: 20-12-2026. Estado: probada (pruebas unitarias y QEMU).
 - Decisión del responsable: cambiar el nombre en todo, con migración.
 - Identificador técnico: `speech-enabled-boot` (carpeta, ISO,
   configuración, programas, módulo Go). En mensajes de registro y variables
@@ -48,7 +48,7 @@ que siguen vigentes y se registran las nuevas.
 
 ## D-005 Preguntar el disco al iniciar
 
-- Fecha: 20-12-2026. Estado: implementada.
+- Fecha: 20-12-2026. Estado: probada (pruebas unitarias y QEMU).
 - Decisión del responsable: preguntar solo si hay más de un disco con un
   sistema de archivos que Ventoy pueda leer; marcar el último elegido.
 - Se ofrece por disco físico (no por partición), con un nombre hablado:
@@ -59,13 +59,13 @@ que siguen vigentes y se registran las nuevas.
 
 ## D-006 Manual integrado en la ayuda
 
-- Fecha: 20-12-2026. Estado: implementada.
+- Fecha: 20-12-2026. Estado: probada (pruebas unitarias y QEMU).
 - Decisión del responsable: manual en los cuatro idiomas de la interfaz.
 - Fuente única: archivos Markdown en `internal/manual/` (se incrustan en el
   programa y se copian al ZIP). H o F1 abren el manual hablado.
 
 ## D-007 Español de Chile con tuteo
 
-- Fecha: 20-12-2026. Estado: implementada.
+- Fecha: 20-12-2026. Estado: probada (pruebas unitarias y QEMU).
 - Decisión del responsable. La voz sigue siendo `es-419` de espeak-ng, porque
   no hay una voz chilena.

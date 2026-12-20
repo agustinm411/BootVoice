@@ -44,7 +44,19 @@ Decisiones: [decisiones.md](decisiones.md).
 - `go test ./...`: pasan todos los paquetes.
 - QEMU (`tests/e2e/e2e_qemu.sh "uefi otherdisk local bios"`): ver abajo.
 
-Resultado de QEMU: en curso al escribir este informe; se completa al terminar.
+Resultado de QEMU (sin KVM, memoria exFAT): 49 comprobaciones bien, 0 fallas.
+
+- UEFI y BIOS: lista, voz por intel-hda, arranque único, vuelta a la última
+  imagen, F1 abre el manual, flecha abajo lee el párrafo siguiente, Escape
+  lo cierra, Escape pide el menú de Ventoy.
+- Otro disco, UEFI: pregunta el disco, nombra "Disco interno, QEMU
+  HARDDISK", "Todos los discos" encuentra Gamma "en otro disco", la arranca
+  y recuerda la elección. En BIOS no se buscan otros discos.
+- Disco interno, BIOS y UEFI: Fin lleva a "Arrancar desde el disco
+  interno" y lo arranca.
+
+No se repitieron en esta fase: Secure Boot, sin sonido, otros sistemas de
+archivos ni Wine. Corren en la CI.
 
 ## Pendiente
 
