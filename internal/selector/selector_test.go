@@ -343,3 +343,18 @@ func TestRememberLast(t *testing.T) {
 		t.Fatalf("%q %+v", act.booted, act.saved)
 	}
 }
+
+func TestOtherDrive(t *testing.T) {
+	p := images.DrivePath("01d2a3b4c5d6e7f8", "/Users/ana/Downloads/ubuntu-24.04.1-desktop-amd64.iso")
+	s, out, act := setup(t, "/iso/alpha.iso", p)
+	s.Start()
+	s.Handle(ck(keys.Down))
+	if out.last() != "2 de 2, Ubuntu 24.04.1 escritorio, 64 bits, en otra unidad" {
+		t.Fatal(out.last())
+	}
+	s.Handle(ck(keys.Enter))
+	s.Handle(ck(keys.Enter))
+	if act.booted != p {
+		t.Fatal(act.booted)
+	}
+}
