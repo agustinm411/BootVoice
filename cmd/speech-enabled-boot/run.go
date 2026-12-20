@@ -338,6 +338,7 @@ func cmdRun(args []string) error {
 
 	// 5. Reinicio.
 	eng.Wait(10 * time.Second)
+	eng.Close()
 	if *noReboot {
 		return nil
 	}
