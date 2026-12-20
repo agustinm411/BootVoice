@@ -23,11 +23,12 @@ francés, y se pueden añadir más.
 ## Estado
 
 Versión 0.0.1, la primera publicada. Probada en máquinas virtuales (QEMU, con
-BIOS, UEFI y Secure Boot) y el instalador de Windows con Wine. Todavía no se
-probó:
+BIOS, UEFI y Secure Boot), el instalador de Windows con Wine, y en una
+computadora de escritorio real en UEFI (auriculares USB, arranque de Ubuntu
+elegido con el menú de arranque del equipo). Todavía no se probó:
 
-- En computadoras reales, en especial el sonido de portátiles Intel recientes
-  (SOF) y el registro de la clave de Secure Boot.
+- En portátiles, en especial el sonido de los Intel recientes (SOF), y el
+  registro de la clave de Secure Boot.
 - El instalador de Windows en un Windows real, con NVDA o el Narrador.
 
 Si la prueba, los informes son muy bienvenidos: la guía

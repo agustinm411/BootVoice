@@ -23,11 +23,12 @@ included, and more can be added.
 ## Status
 
 Version 0.0.1, the first published one. Tested in virtual machines (QEMU,
-with BIOS, UEFI and Secure Boot), and the Windows installer with Wine. Not yet
-tested:
+with BIOS, UEFI and Secure Boot), the Windows installer with Wine, and on a
+real desktop computer in UEFI mode (USB headset, Ubuntu chosen through the
+computer's boot menu). Not yet tested:
 
-- On real computers, especially sound on recent Intel laptops (SOF) and
-  enrolling the Secure Boot key.
+- On laptops, especially sound on recent Intel ones (SOF), and enrolling the
+  Secure Boot key.
 - The Windows installer on real Windows, with NVDA or Narrator.
 
 If you try it, reports are very welcome: the guide

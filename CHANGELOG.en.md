@@ -16,9 +16,8 @@ First version. Includes everything in 0.0.1-rc.1, plus:
 - After choosing an image, the computer returns to the drive even if it was
   picked with the computer's boot menu (F8, F12...). UEFI only; in legacy
   BIOS the drive must go first in the boot order.
-- Removed automatic speech in the chosen system (per-distribution rules): on
-  a real computer it stopped Ubuntu from booting. Bootvoice boots each image
-  as it is; the screen reader is turned on the way each system provides.
+- Removed automatic speech in the chosen system (per-distribution rules).
+  Bootvoice boots each image as it is; the screen reader is turned on the way each system provides.
   Entries left in `ventoy.json` by earlier versions are removed.
 - Images on other drives: internal disks and other USB drives (NTFS, exFAT,
   FAT, ext4, XFS), read-only, in UEFI mode. They are read ending with "on another drive".
