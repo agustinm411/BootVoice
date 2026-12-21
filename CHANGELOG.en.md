@@ -3,7 +3,7 @@
 One section per version, newest first. Release notes are taken from here
 and from CHANGELOG.md (`scripts/release-notes.sh`).
 
-## Unreleased
+## 0.0.2
 
 - Quick check of each image: reads the start of the file and warns after the
   name if it is incomplete (cut-off download or copy), an ISO with no boot

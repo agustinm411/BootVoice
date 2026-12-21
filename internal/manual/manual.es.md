@@ -1,6 +1,6 @@
 # Manual de usuario de Speech-Enabled Boot
 
-Versión 0.0.1, diciembre de 2026.
+Versión 0.0.2, diciembre de 2026.
 
 Speech-Enabled Boot es un selector hablado para memorias USB con Ventoy. Al encender el equipo desde la memoria, una voz lee la lista de imágenes (ISO, IMG, VHD, WIM, EFI) y tú eliges con el teclado cuál arrancar. No necesitas ver la pantalla.
 
@@ -16,9 +16,9 @@ Este manual se puede escuchar dentro del programa: pulsa H o F1. Flecha abajo y 
 
 El instalador es un programa de consola en español o inglés, según el idioma de Windows. Funciona con NVDA y con el Narrador: escribe frases cortas, una por línea, y se responde con un número y Enter.
 
-1. Descarga el archivo speech-enabled-boot-0.0.1-windows-x86_64.zip de la página de publicaciones (Releases) del proyecto en GitHub.
+1. Descarga el archivo speech-enabled-boot-0.0.2-windows-x86_64.zip de la página de publicaciones (Releases) del proyecto en GitHub.
 2. Descomprímelo con "Extraer todo".
-3. Si tu memoria no tiene Ventoy, descarga también el ZIP de Ventoy para Windows desde github.com/ventoy/Ventoy/releases y descomprímelo dentro de la carpeta speech-enabled-boot-0.0.1.
+3. Si tu memoria no tiene Ventoy, descarga también el ZIP de Ventoy para Windows desde github.com/ventoy/Ventoy/releases y descomprímelo dentro de la carpeta speech-enabled-boot-0.0.2.
 4. Conecta la memoria y abre speech-enabled-boot.exe.
 5. Elige una opción con su número y Enter. Opción 1: instalar en una memoria que ya tiene Ventoy. Opción 2: preparar una memoria con Ventoy e instalar; borra todo lo que tiene la memoria y pide que escribas BORRAR para confirmar. Opción 3: quitar Speech-Enabled Boot. Opción 4: ver el estado de las memorias.
 6. Cuando termine, escucharás "Listo". Ya puedes copiar imágenes a la memoria.
@@ -29,19 +29,19 @@ Instalar o quitar no necesita permisos de administrador. Solo se ofrecen memoria
 
 ## Instalar desde Linux
 
-1. Descarga speech-enabled-boot-0.0.1-linux-x86_64.zip y su archivo .sha256 desde la página de publicaciones del proyecto.
+1. Descarga speech-enabled-boot-0.0.2-linux-x86_64.zip y su archivo .sha256 desde la página de publicaciones del proyecto.
 2. Comprueba la descarga y descomprímela. En una terminal:
 
 ```bash
-sha256sum -c speech-enabled-boot-0.0.1-linux-x86_64.zip.sha256
-unzip speech-enabled-boot-0.0.1-linux-x86_64.zip
+sha256sum -c speech-enabled-boot-0.0.2-linux-x86_64.zip.sha256
+unzip speech-enabled-boot-0.0.2-linux-x86_64.zip
 ```
 
 3. Averigua el nombre del disco de la memoria, por ejemplo con el comando lsblk. Suele ser /dev/sdb o /dev/sdc.
 4. Entra a la carpeta y ejecuta el instalador, cambiando /dev/sdX por el disco de tu memoria:
 
 ```bash
-cd speech-enabled-boot-0.0.1
+cd speech-enabled-boot-0.0.2
 sudo ./install.sh /dev/sdX
 ```
 

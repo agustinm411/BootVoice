@@ -35,7 +35,7 @@ Este README resume lo mismo y agrega cómo compilar y probar.
 
 ## Estado
 
-Versión 0.0.1. Probada en máquinas virtuales (QEMU, con BIOS, UEFI y Secure
+Versión 0.0.2. Probada en máquinas virtuales (QEMU, con BIOS, UEFI y Secure
 Boot), el instalador de Windows con Wine, y en un computador de escritorio
 real en UEFI. Todavía no se probó:
 
@@ -61,7 +61,7 @@ El detalle está en el manual, sección "Instalar".
 
 ### Desde Windows
 
-1. Descarga `speech-enabled-boot-0.0.1-windows-x86_64.zip` de la página de
+1. Descarga `speech-enabled-boot-0.0.2-windows-x86_64.zip` de la página de
    publicaciones (Releases) y descomprímelo ("Extraer todo").
 2. Abre `speech-enabled-boot.exe`. Es un programa de consola para NVDA o el
    Narrador: respondes con un número y Enter.
@@ -80,15 +80,15 @@ Línea de comandos:
 ### Desde Linux
 
 ```bash
-sha256sum -c speech-enabled-boot-0.0.1-linux-x86_64.zip.sha256
+sha256sum -c speech-enabled-boot-0.0.2-linux-x86_64.zip.sha256
 ```
 
 ```bash
-unzip speech-enabled-boot-0.0.1-linux-x86_64.zip
+unzip speech-enabled-boot-0.0.2-linux-x86_64.zip
 ```
 
 ```bash
-cd speech-enabled-boot-0.0.1
+cd speech-enabled-boot-0.0.2
 ```
 
 ```bash
@@ -221,7 +221,7 @@ snapshot.ubuntu.com con fecha fija y SHA-256 (`build/packages.lock`).
 ### Publicar una versión
 
 1. Cambia `VERSION` y agrega la sección en `CHANGELOG.md` y `CHANGELOG.en.md`.
-2. Sube la etiqueta, por ejemplo `v0.0.1`, o lanza a mano la acción
+2. Sube la etiqueta, por ejemplo `v0.0.2`, o lanza a mano la acción
    "Publicación". Corre toda la CI, arma el ZIP y crea la publicación.
 
 ## Pruebas

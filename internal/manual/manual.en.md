@@ -1,6 +1,6 @@
 # Speech-Enabled Boot user manual
 
-Version 0.0.1, December 2026.
+Version 0.0.2, December 2026.
 
 Speech-Enabled Boot is a spoken selector for USB drives with Ventoy. When you start the computer from the drive, a voice reads the list of images (ISO, IMG, VHD, WIM, EFI) and you choose with the keyboard which one to start. You do not need to see the screen.
 
@@ -16,9 +16,9 @@ You can listen to this manual inside the program: press H or F1. Down arrow and 
 
 The installer is a console program in Spanish or English, depending on the Windows language. It works with NVDA and Narrator: it writes short sentences, one per line, and you answer with a number and Enter.
 
-1. Download speech-enabled-boot-0.0.1-windows-x86_64.zip from the project's Releases page on GitHub.
+1. Download speech-enabled-boot-0.0.2-windows-x86_64.zip from the project's Releases page on GitHub.
 2. Extract it with "Extract all".
-3. If your drive does not have Ventoy, also download the Ventoy ZIP for Windows from github.com/ventoy/Ventoy/releases and extract it inside the speech-enabled-boot-0.0.1 folder.
+3. If your drive does not have Ventoy, also download the Ventoy ZIP for Windows from github.com/ventoy/Ventoy/releases and extract it inside the speech-enabled-boot-0.0.2 folder.
 4. Plug in the drive and open speech-enabled-boot.exe.
 5. Choose an option with its number and Enter. Option 1: install on a drive that already has Ventoy. Option 2: prepare a drive with Ventoy and install; it erases everything on the drive and asks you to type ERASE to confirm. Option 3: remove Speech-Enabled Boot. Option 4: show the status of the drives.
 6. When it finishes, you will hear "Done". You can now copy images to the drive.
@@ -29,19 +29,19 @@ Installing or removing does not need administrator rights. Only drives with Vent
 
 ## Install from Linux
 
-1. Download speech-enabled-boot-0.0.1-linux-x86_64.zip and its .sha256 file from the project's Releases page.
+1. Download speech-enabled-boot-0.0.2-linux-x86_64.zip and its .sha256 file from the project's Releases page.
 2. Check the download and extract it. In a terminal:
 
 ```bash
-sha256sum -c speech-enabled-boot-0.0.1-linux-x86_64.zip.sha256
-unzip speech-enabled-boot-0.0.1-linux-x86_64.zip
+sha256sum -c speech-enabled-boot-0.0.2-linux-x86_64.zip.sha256
+unzip speech-enabled-boot-0.0.2-linux-x86_64.zip
 ```
 
 3. Find the disk name of the drive, for example with the lsblk command. It is usually /dev/sdb or /dev/sdc.
 4. Enter the folder and run the installer, replacing /dev/sdX with your drive's disk:
 
 ```bash
-cd speech-enabled-boot-0.0.1
+cd speech-enabled-boot-0.0.2
 sudo ./install.sh /dev/sdX
 ```
 

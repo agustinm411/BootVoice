@@ -35,7 +35,7 @@ This README summarizes the same and adds how to build and test.
 
 ## Status
 
-Version 0.0.1. Tested in virtual machines (QEMU, with BIOS, UEFI and Secure
+Version 0.0.2. Tested in virtual machines (QEMU, with BIOS, UEFI and Secure
 Boot), the Windows installer under Wine, and on a real desktop computer in
 UEFI. Not yet tested:
 
@@ -61,7 +61,7 @@ Details are in the manual, section "Install".
 
 ### From Windows
 
-1. Download `speech-enabled-boot-0.0.1-windows-x86_64.zip` from the
+1. Download `speech-enabled-boot-0.0.2-windows-x86_64.zip` from the
    Releases page and unzip it ("Extract all").
 2. Open `speech-enabled-boot.exe`. It is a console program for NVDA or
    Narrator: you answer with a number and Enter.
@@ -80,15 +80,15 @@ Command line:
 ### From Linux
 
 ```bash
-sha256sum -c speech-enabled-boot-0.0.1-linux-x86_64.zip.sha256
+sha256sum -c speech-enabled-boot-0.0.2-linux-x86_64.zip.sha256
 ```
 
 ```bash
-unzip speech-enabled-boot-0.0.1-linux-x86_64.zip
+unzip speech-enabled-boot-0.0.2-linux-x86_64.zip
 ```
 
 ```bash
-cd speech-enabled-boot-0.0.1
+cd speech-enabled-boot-0.0.2
 ```
 
 ```bash
@@ -221,7 +221,7 @@ snapshot.ubuntu.com at a fixed date, checked with SHA-256
 ### Releasing
 
 1. Change `VERSION` and add the section in `CHANGELOG.md` and `CHANGELOG.en.md`.
-2. Push the tag, for example `v0.0.1`, or run the "Publicación" action by
+2. Push the tag, for example `v0.0.2`, or run the "Publicación" action by
    hand. It runs the whole CI, builds the ZIP and creates the release.
 
 ## Tests

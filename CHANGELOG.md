@@ -3,7 +3,7 @@
 Formato: una sección por versión, la más nueva arriba. Las notas de cada
 publicación salen de aquí (`scripts/release-notes.sh`).
 
-## Sin publicar
+## 0.0.2
 
 - Revisión rápida de cada imagen: lee el comienzo del archivo y avisa después
   del nombre si está incompleta (descarga o copia cortada), si es una ISO sin
