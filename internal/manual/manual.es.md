@@ -83,13 +83,13 @@ La voz dice cuántas imágenes encontró, las instrucciones y la imagen actual, 
 3. Pulsa Enter otra vez para confirmar. El equipo se reinicia y arranca esa imagen una sola vez.
 4. En el arranque siguiente vuelve Speech-Enabled Boot, en la última imagen elegida. Así, si un instalador reinicia el equipo, basta con Enter para volver a él.
 
-Speech-Enabled Boot revisa el comienzo de cada imagen. Si ve un problema, lo dice después del nombre:
+Speech-Enabled Boot revisa el comienzo de cada imagen. Las que no parecen arrancables quedan ocultas, y la voz dice cuántas son al empezar. Pulsa F2 para mostrarlas u ocultarlas. Cuando se muestran, el problema se dice después del nombre:
 
 - "archivo incompleto, puede no arrancar": el archivo es más chico de lo que debería. Pasa cuando una descarga o una copia se cortó. Descárgala o cópiala de nuevo.
 - "no es arrancable": es una ISO de solo datos, sin arranque.
 - "formato no reconocido, puede estar dañado": el comienzo del archivo no es el de ese formato. Puede estar dañado o tener una extensión equivocada.
 
-La imagen sigue en la lista y puedes elegirla igual. Si no hay aviso, la imagen igual puede estar dañada en otra parte: la revisión solo lee el comienzo del archivo.
+Una imagen mostrada con aviso se puede elegir igual. Si no hay aviso, la imagen igual puede estar dañada en otra parte: la revisión solo lee el comienzo del archivo.
 
 ## Teclas
 
@@ -100,6 +100,7 @@ La imagen sigue en la lista y puedes elegirla igual. Si no hay aviso, la imagen 
 - Una letra: saltar a la siguiente entrada que empieza con esa letra. Para H, L y R, que son órdenes, mantén Mayúsculas y pulsa la letra.
 - R: repetir la entrada actual.
 - H o F1: abrir este manual.
+- F2: mostrar u ocultar las imágenes que no parecen arrancables.
 - Retroceso: volver a la pregunta del disco.
 - Más y menos: subir y bajar la velocidad de la voz.
 - Retroceder página y Avanzar página: subir y bajar el volumen.
@@ -171,7 +172,7 @@ Sin tarjeta de sonido, los pitidos indican lo que pasa:
 
 ## Configuración
 
-Las preferencias se guardan en el archivo speech-enabled-boot.json, en la carpeta principal de la memoria. Los cambios que haces con el teclado (idioma, velocidad, volumen, último disco y última imagen) se guardan solos. Para cambiar otras opciones, abre el archivo con un editor de texto.
+Las preferencias se guardan en el archivo speech-enabled-boot.json, en la carpeta principal de la memoria. Los cambios que haces con el teclado (idioma, velocidad, volumen, imágenes no arrancables, último disco y última imagen) se guardan solos. Para cambiar otras opciones, abre el archivo con un editor de texto.
 
 - language: idioma: es o en.
 - voice: voz de espeak-ng. Vacío usa la voz del idioma.
@@ -182,6 +183,7 @@ Las preferencias se guardan en el archivo speech-enabled-boot.json, en la carpet
 - remember_last: true empieza la lista en la última imagen elegida.
 - other_drives: true busca imágenes también en otros discos; false solo en la memoria, sin preguntar.
 - hdmi_audio: true habla también por HDMI o DisplayPort.
+- show_unbootable: true muestra también las imágenes que no parecen arrancables. Valor inicial: false, se ocultan. F2 lo cambia.
 - aliases: un nombre propio para cada imagen. Por ejemplo, "/iso/Win11_24H2_Spanish_x64.iso": "Windows 11 para reinstalar".
 
 El programa también usa los nombres de menu_alias del archivo ventoy.json de Ventoy. Si una imagen tiene nombre en los dos archivos, se usa el de speech-enabled-boot.json.
@@ -199,7 +201,7 @@ Si un nombre se oye mal, ponle un nombre propio en aliases.
 - Elegiste una imagen y vuelve Speech-Enabled Boot con el aviso "no se pudo arrancar la imagen elegida": la imagen puede estar dañada. Cópiala de nuevo a la memoria. Si el aviso habla de que el arranque no puede escribir en la memoria, formatea la memoria con exFAT, el formato normal de Ventoy, usando Ventoy.
 - La voz dice "No encuentro la memoria Ventoy": la memoria se desconectó o el equipo no la reconoce. Vuelve a conectarla en otro puerto, de preferencia directo al equipo.
 - No aparece un disco en la pregunta: el disco no tiene un sistema de archivos que Ventoy pueda leer, está cifrado, o el equipo arrancó en BIOS tradicional.
-- La lista no tiene una imagen que copiaste: revisa que la extensión sea .iso, .img, .vhd, .vhdx, .wim, .vtoy o .efi, y que no esté en una carpeta del sistema.
+- La lista no tiene una imagen que copiaste: si al empezar la voz dijo que hay imágenes ocultas, pulsa F2 para verlas y escuchar el aviso. Si no, revisa que la extensión sea .iso, .img, .vhd, .vhdx, .wim, .vtoy o .efi, y que no esté en una carpeta del sistema.
 - Para usar el menú normal de Ventoy, pulsa Escape en la lista.
 
 ## Desinstalar

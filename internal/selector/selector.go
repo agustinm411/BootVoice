@@ -91,7 +91,9 @@ type Selector struct {
 	cat     *i18n.Catalog
 	lang    *i18n.Lang
 	cfg     config.Config
-	imgs    []images.Image
+	all     []images.Image    // todas las encontradas, con o sin aviso
+	imgs    []images.Image    // las que se listan (más la entrada del disco local)
+	hidden  int               // imágenes con aviso ocultas
 	aliases map[string]string // ruta -> alias (ventoy.json + configuración)
 	notice  string            // aviso que se dice antes de la bienvenida
 	real    int               // imágenes encontradas (sin la entrada del disco local)
@@ -153,21 +155,90 @@ func (s *Selector) SetDisks(disks []Disk) {
 // setImages cambia la lista de imágenes (más la entrada del disco local) y
 // sitúa el cursor en la última elegida, si corresponde.
 func (s *Selector) setImages(imgs []images.Image) {
-	s.real = len(imgs)
-	s.imgs = append([]images.Image(nil), imgs...)
+	s.all = append([]images.Image(nil), imgs...)
+	keep := ""
+	if s.cfg.RememberLast {
+		keep = s.cfg.LastImage
+	}
+	s.listImages(keep)
+}
+
+// listImages arma la lista a partir de s.all: oculta las imágenes con aviso
+// (salvo cfg.ShowUnbootable) y deja el cursor en keep, si está en la lista.
+func (s *Selector) listImages(keep string) {
+	s.imgs, s.hidden = nil, 0
+	for _, img := range s.all {
+		if img.Problem != "" && !s.cfg.ShowUnbootable {
+			s.hidden++
+			continue
+		}
+		s.imgs = append(s.imgs, img)
+	}
+	s.real = len(s.imgs)
 	if s.cfg.LocalDisk {
 		s.imgs = append(s.imgs, images.Image{Path: LocalDisk})
 	}
 	s.cur = 0
-	if s.cfg.RememberLast && s.cfg.LastImage != "" {
+	if keep != "" {
 		for i, img := range s.imgs {
-			if img.Path == s.cfg.LastImage {
+			if img.Path == keep {
 				s.cur = i
 				break
 			}
 		}
 	}
 	s.nameImages()
+}
+
+// unbootable cuenta las imágenes con aviso, se muestren o no.
+func (s *Selector) unbootable() int {
+	n := 0
+	for _, img := range s.all {
+		if img.Problem != "" {
+			n++
+		}
+	}
+	return n
+}
+
+// toggleUnbootable muestra u oculta las imágenes que no parecen arrancables
+// (tecla F2) y guarda la elección.
+func (s *Selector) toggleUnbootable() {
+	if s.unbootable() == 0 && s.mode == modeImages {
+		s.sayThenItem(s.t("no_unbootable"), CueInfo)
+		return
+	}
+	keep := ""
+	if len(s.imgs) > 0 {
+		keep = s.imgs[s.cur].Path
+	}
+	s.cfg.ShowUnbootable = !s.cfg.ShowUnbootable
+	s.act.SaveConfig(s.cfg)
+	msg := s.t("unbootable_hidden")
+	if s.cfg.ShowUnbootable {
+		msg = s.t("unbootable_shown")
+	}
+	if s.mode == modeDisks {
+		s.say(msg+" "+s.diskItemText(), s.diskCue())
+		return
+	}
+	s.listImages(keep)
+	if s.real == 0 {
+		s.sayThenItem(msg+" "+s.noneText(), CueInfo)
+		return
+	}
+	s.sayThenItem(msg, CueInfo)
+}
+
+// hiddenText avisa cuántas imágenes están ocultas ("" si ninguna).
+func (s *Selector) hiddenText() string {
+	switch s.hidden {
+	case 0:
+		return ""
+	case 1:
+		return " " + s.t("hidden_one")
+	}
+	return " " + s.t("hidden_many", "n", strconv.Itoa(s.hidden))
 }
 
 // SetNotice hace que Start diga primero el mensaje key (por ejemplo, un fallo
@@ -263,13 +334,13 @@ func (s *Selector) countText() string {
 	case s.real == 0:
 		return s.noneText()
 	case s.real == 1 && where != "":
-		return s.t("found_one_in", "disk", where)
+		return s.t("found_one_in", "disk", where) + s.hiddenText()
 	case s.real == 1:
-		return s.t("found_one")
+		return s.t("found_one") + s.hiddenText()
 	case where != "":
-		return s.t("found_many_in", "total", strconv.Itoa(s.real), "disk", where)
+		return s.t("found_many_in", "total", strconv.Itoa(s.real), "disk", where) + s.hiddenText()
 	}
-	return s.t("found_many", "total", strconv.Itoa(s.real))
+	return s.t("found_many", "total", strconv.Itoa(s.real)) + s.hiddenText()
 }
 
 func (s *Selector) instructions() string {
@@ -280,6 +351,9 @@ func (s *Selector) instructions() string {
 }
 
 func (s *Selector) noneText() string {
+	if s.hidden > 0 {
+		return s.t("none_bootable") + s.hiddenText()
+	}
 	if len(s.disks) > 0 {
 		return s.t("none_disks")
 	}
@@ -340,6 +414,9 @@ func (s *Selector) Handle(k keys.Key) {
 		return
 	case keys.F1:
 		s.openHelp()
+		return
+	case keys.F2:
+		s.toggleUnbootable()
 		return
 	case keys.Esc:
 		s.say(s.t("to_ventoy"), Cue{Kind: CueOK})

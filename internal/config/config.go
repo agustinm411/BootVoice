@@ -52,6 +52,9 @@ type Config struct {
 	// LastDisk: último disco elegido al empezar ("ventoy", "all" o la clave
 	// del disco); se ofrece primero la próxima vez.
 	LastDisk string `json:"last_disk"`
+	// ShowUnbootable: mostrar también las imágenes que no parecen arrancables
+	// (las que tienen un aviso de la revisión). Desactivado: se ocultan.
+	ShowUnbootable bool `json:"show_unbootable"`
 }
 
 func Default() Config {
@@ -133,6 +136,7 @@ func Save(path string, c Config) error {
 	root.Obj.Set("remember_last", &ventoyjson.Value{Raw: json.RawMessage(strconv.FormatBool(c.RememberLast))})
 	root.Obj.Set("hdmi_audio", &ventoyjson.Value{Raw: json.RawMessage(strconv.FormatBool(c.HDMIAudio))})
 	root.Obj.Set("other_drives", &ventoyjson.Value{Raw: json.RawMessage(strconv.FormatBool(c.OtherDrives))})
+	root.Obj.Set("show_unbootable", &ventoyjson.Value{Raw: json.RawMessage(strconv.FormatBool(c.ShowUnbootable))})
 	if c.LastImage != "" || root.Obj.Get("last_image") != nil {
 		root.Obj.Set("last_image", ventoyjson.String(c.LastImage))
 	}

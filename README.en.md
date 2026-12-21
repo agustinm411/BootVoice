@@ -114,7 +114,8 @@ sudo ./install.sh --uninstall /dev/sdX
 - Backspace: back to the disk question.
 - A letter: jump to the next image starting with it (for H, L and R, hold
   Shift).
-- R: repeat. H or F1: manual. L: language. Plus and minus: speed.
+- R: repeat. H or F1: manual. F2: show or hide images that do not look
+  bootable (hidden by default). L: language. Plus and minus: speed.
   Page Up and Page Down: volume. Escape: Ventoy's normal menu.
 
 In the manual: down and up arrows, paragraph; right and left, section;
@@ -142,6 +143,7 @@ keyboard are saved there.
     "remember_last": true,
     "other_drives": true,
     "hdmi_audio": true,
+    "show_unbootable": false,
     "aliases": {
         "/iso/Win11_24H2_English_x64.iso": "Windows 11 for reinstalling"
     }
@@ -156,6 +158,8 @@ keyboard are saved there.
 - `remember_last`: start at the last chosen image (`last_image`).
 - `other_drives`: search other disks (UEFI only).
 - `hdmi_audio`: also speak through HDMI or DisplayPort.
+- `show_unbootable`: also show images that do not look bootable (incomplete
+  file, ISO with no boot loader or unrecognized format). F2 changes it.
 - `aliases`: name to read for each image. Ventoy's `menu_alias` entries in
   `ventoy.json` are used too.
 - `last_disk`: written by the program; the last chosen disk.

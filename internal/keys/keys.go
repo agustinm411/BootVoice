@@ -20,6 +20,7 @@ const (
 	Enter
 	Esc
 	F1
+	F2
 	Left
 	Right
 	Backspace
@@ -43,6 +44,7 @@ var seqs = []struct {
 	{"\x1b[1~", Home}, {"\x1b[H", Home}, {"\x1bOH", Home}, {"\x1b[7~", Home},
 	{"\x1b[4~", End}, {"\x1b[F", End}, {"\x1bOF", End}, {"\x1b[8~", End},
 	{"\x1b[[A", F1}, {"\x1bOP", F1}, {"\x1b[11~", F1},
+	{"\x1b[[B", F2}, {"\x1bOQ", F2}, {"\x1b[12~", F2},
 }
 
 // Decode interpreta el principio de b. Devuelve la tecla y los bytes usados.

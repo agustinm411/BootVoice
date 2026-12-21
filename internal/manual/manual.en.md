@@ -83,13 +83,13 @@ The voice says how many images it found, the instructions and the current image,
 3. Press Enter again to confirm. The computer restarts and starts that image once.
 4. On the next start, Speech-Enabled Boot comes back, on the last image chosen. So if an installer restarts the computer, just press Enter to return to it.
 
-Speech-Enabled Boot checks the start of each image. If it sees a problem, it says so after the name:
+Speech-Enabled Boot checks the start of each image. Images that do not look bootable are hidden, and the voice says how many there are at the start. Press F2 to show or hide them. When shown, the problem is said after the name:
 
 - "incomplete file, may not start": the file is smaller than it should be. This happens when a download or a copy was cut off. Download or copy it again.
 - "not bootable": it is a data-only ISO, with no boot loader.
 - "unrecognized format, may be damaged": the start of the file is not that of its format. It may be damaged or have the wrong extension.
 
-The image stays in the list and you can still choose it. If there is no warning, the image may still be damaged elsewhere: the check only reads the start of the file.
+An image shown with a warning can still be chosen. If there is no warning, the image may still be damaged elsewhere: the check only reads the start of the file.
 
 ## Keys
 
@@ -100,6 +100,7 @@ The image stays in the list and you can still choose it. If there is no warning,
 - A letter: jump to the next entry starting with that letter. For H, L and R, which are commands, hold Shift and press the letter.
 - R: repeat the current entry.
 - H or F1: open this manual.
+- F2: show or hide images that do not look bootable.
 - Backspace: go back to the disk question.
 - Plus and minus: raise and lower the speech rate.
 - Page Up and Page Down: raise and lower the volume.
@@ -171,7 +172,7 @@ Without a sound card, beeps tell you what is happening:
 
 ## Settings
 
-Preferences are saved in the file speech-enabled-boot.json, in the main folder of the drive. Changes you make with the keyboard (language, rate, volume, last disk and last image) are saved automatically. To change other options, open the file with a text editor.
+Preferences are saved in the file speech-enabled-boot.json, in the main folder of the drive. Changes you make with the keyboard (language, rate, volume, unbootable images, last disk and last image) are saved automatically. To change other options, open the file with a text editor.
 
 - language: language: es or en.
 - voice: espeak-ng voice. Empty uses the language's voice.
@@ -182,6 +183,7 @@ Preferences are saved in the file speech-enabled-boot.json, in the main folder o
 - remember_last: true starts the list at the last image chosen.
 - other_drives: true also searches for images on other disks; false only on the drive, without asking.
 - hdmi_audio: true also speaks through HDMI or DisplayPort.
+- show_unbootable: true also shows images that do not look bootable. Default: false, they are hidden. F2 changes it.
 - aliases: a custom name for each image. For example, "/iso/Win11_24H2_English_x64.iso": "Windows 11 for reinstalling".
 
 The program also uses the names in menu_alias of Ventoy's ventoy.json file. If an image has a name in both files, the one in speech-enabled-boot.json is used.
@@ -199,7 +201,7 @@ If a name sounds wrong, give it a custom name in aliases.
 - You chose an image and Speech-Enabled Boot comes back with the warning "the chosen image could not be started": the image may be damaged. Copy it to the drive again. If the warning says the boot loader cannot write to the drive, format the drive with exFAT, Ventoy's usual format, using Ventoy.
 - The voice says "I cannot find the Ventoy drive": the drive was unplugged or the computer does not recognize it. Plug it into another port, preferably directly on the computer.
 - A disk does not appear in the question: it has no file system Ventoy can read, it is encrypted, or the computer started in legacy BIOS.
-- An image you copied is not in the list: check that its extension is .iso, .img, .vhd, .vhdx, .wim, .vtoy or .efi, and that it is not in a system folder.
+- An image you copied is not in the list: if the voice said at the start that some images are hidden, press F2 to see them and hear the warning. Otherwise, check that its extension is .iso, .img, .vhd, .vhdx, .wim, .vtoy or .efi, and that it is not in a system folder.
 - To use the normal Ventoy menu, press Escape in the list.
 
 ## Uninstall

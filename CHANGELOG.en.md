@@ -7,7 +7,9 @@ and from CHANGELOG.md (`scripts/release-notes.sh`).
 
 - Quick check of each image: reads the start of the file and warns after the
   name if it is incomplete (cut-off download or copy), an ISO with no boot
-  loader, or not in the expected format. The image stays in the list.
+  loader, or not in the expected format.
+- Images that do not look bootable are hidden, and the voice says how many
+  there are. F2 shows or hides them (`show_unbootable`, off by default).
 
 ## 0.0.1
 

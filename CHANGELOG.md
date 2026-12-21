@@ -7,7 +7,9 @@ publicación salen de aquí (`scripts/release-notes.sh`).
 
 - Revisión rápida de cada imagen: lee el comienzo del archivo y avisa después
   del nombre si está incompleta (descarga o copia cortada), si es una ISO sin
-  arranque o si el formato no corresponde. La imagen sigue en la lista.
+  arranque o si el formato no corresponde.
+- Las imágenes que no parecen arrancables se ocultan, y la voz dice cuántas
+  hay. F2 las muestra u oculta (`show_unbootable`, desactivado por defecto).
 
 ## 0.0.1
 

@@ -60,3 +60,13 @@ func TestArrowsAndBackspace(t *testing.T) {
 		t.Fatalf("%v", got)
 	}
 }
+
+// F2 en la consola de Linux, en xterm y en VT220.
+func TestF2(t *testing.T) {
+	var p Parser
+	got := p.Feed([]byte("\x1b[[B\x1bOQ\x1b[12~"))
+	want := []Key{{Code: F2}, {Code: F2}, {Code: F2}}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("%v", got)
+	}
+}

@@ -516,20 +516,38 @@ func TestOtherDrive(t *testing.T) {
 	}
 }
 
-// El aviso de la revisión de la imagen se dice después del nombre, también
-// en la confirmación y en inglés.
-func TestImageProblem(t *testing.T) {
+func problemSetup(t *testing.T, imgs ...images.Image) (*Selector, *fakeOut, *fakeAct) {
 	cat, err := i18n.Load("")
 	if err != nil {
 		t.Fatal(err)
 	}
 	c := config.Default()
 	c.LocalDisk = false
-	imgs := []images.Image{{Path: "/iso/alpha.iso", Problem: images.Truncated}, {Path: "/iso/beta.iso"}}
 	out, act := &fakeOut{}, &fakeAct{}
-	s := New(cat, c, imgs, nil, out, act)
+	return New(cat, c, imgs, nil, out, act), out, act
+}
+
+// Por defecto se ocultan las imágenes que no parecen arrancables; F2 las
+// muestra, con el aviso después del nombre, y vuelve a ocultarlas.
+func TestUnbootableHidden(t *testing.T) {
+	s, out, act := problemSetup(t,
+		images.Image{Path: "/iso/alpha.iso", Problem: images.Truncated},
+		images.Image{Path: "/iso/beta.iso"},
+		images.Image{Path: "/iso/datos.iso", Problem: images.NotBootable})
 	s.Start()
-	if !strings.HasSuffix(out.last(), "1 de 2, Alpha, archivo incompleto, puede no arrancar") {
+	if !strings.Contains(out.last(), "Se encontró una imagen. 2 imágenes no parecen arrancables y están ocultas. Pulsa F2 para mostrarlas.") ||
+		!strings.HasSuffix(out.last(), "1 de 1, Beta") {
+		t.Fatal(out.last())
+	}
+	s.Handle(ck(keys.F2))
+	if out.last() != "Se muestran también las imágenes que no parecen arrancables. 2 de 3, Beta" {
+		t.Fatal(out.last())
+	}
+	if !act.saved[len(act.saved)-1].ShowUnbootable {
+		t.Fatal("no se guardó show_unbootable")
+	}
+	s.Handle(ck(keys.Up))
+	if out.last() != "1 de 3, Alpha, archivo incompleto, puede no arrancar" {
 		t.Fatal(out.last())
 	}
 	s.Handle(ck(keys.Enter))
@@ -537,13 +555,61 @@ func TestImageProblem(t *testing.T) {
 		t.Fatal(out.last())
 	}
 	s.Handle(ck(keys.Esc))
-	s.Handle(ck(keys.Down))
-	if out.last() != "2 de 2, Beta" {
+	s.Handle(ck(keys.End))
+	if out.last() != "Fin de la lista. 3 de 3, Datos, no es arrancable" && !strings.HasSuffix(out.last(), "3 de 3, Datos, no es arrancable") {
 		t.Fatal(out.last())
 	}
-	s.Handle(rk('l'))
-	s.Handle(ck(keys.Up))
-	if out.last() != "1 of 2, Alpha, incomplete file, may not start" {
+	// Ocultar desde una imagen con aviso: el cursor va al principio.
+	s.Handle(ck(keys.F2))
+	if out.last() != "Se ocultan las imágenes que no parecen arrancables. 1 de 1, Beta" {
 		t.Fatal(out.last())
+	}
+	if act.saved[len(act.saved)-1].ShowUnbootable {
+		t.Fatal("no se guardó show_unbootable falso")
+	}
+	s.Handle(rk('l'))
+	s.Handle(ck(keys.F2))
+	s.Handle(ck(keys.Home))
+	if out.last() != "Top of the list. 1 of 3, Alpha, incomplete file, may not start" && !strings.HasSuffix(out.last(), "1 of 3, Alpha, incomplete file, may not start") {
+		t.Fatal(out.last())
+	}
+}
+
+// Activado en la configuración, se muestran desde el principio.
+func TestUnbootableShownByConfig(t *testing.T) {
+	cat, _ := i18n.Load("")
+	c := config.Default()
+	c.LocalDisk, c.ShowUnbootable = false, true
+	out := &fakeOut{}
+	s := New(cat, c, []images.Image{{Path: "/iso/alpha.iso", Problem: images.Unknown}}, nil, out, &fakeAct{})
+	s.Start()
+	if !strings.HasSuffix(out.last(), "1 de 1, Alpha, formato no reconocido, puede estar dañado") || strings.Contains(out.last(), "ocult") {
+		t.Fatal(out.last())
+	}
+}
+
+// Si todas tienen aviso, se dice que no hay imágenes arrancables y cómo verlas.
+func TestOnlyUnbootable(t *testing.T) {
+	s, out, _ := problemSetup(t, images.Image{Path: "/iso/alpha.iso", Problem: images.Unknown})
+	s.Start()
+	if !strings.Contains(out.last(), "No se encontraron imágenes que parezcan arrancables. Una imagen no parece arrancable y está oculta. Pulsa F2 para mostrarla.") {
+		t.Fatal(out.last())
+	}
+	s.Handle(ck(keys.F2))
+	if out.last() != "Se muestran también las imágenes que no parecen arrancables. 1 de 1, Alpha, formato no reconocido, puede estar dañado" {
+		t.Fatal(out.last())
+	}
+}
+
+// Sin imágenes con aviso, F2 solo lo dice.
+func TestNoUnbootable(t *testing.T) {
+	s, out, act := problemSetup(t, images.Image{Path: "/iso/beta.iso"})
+	s.Start()
+	if strings.Contains(out.last(), "ocult") {
+		t.Fatal(out.last())
+	}
+	s.Handle(ck(keys.F2))
+	if out.last() != "Todas las imágenes parecen arrancables. 1 de 1, Beta" || len(act.saved) != 0 {
+		t.Fatal(out.last(), act.saved)
 	}
 }

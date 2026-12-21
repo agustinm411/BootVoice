@@ -114,7 +114,8 @@ sudo ./install.sh --uninstall /dev/sdX
 - Retroceso: volver a la pregunta de disco.
 - Una letra: saltar a la siguiente imagen que empieza con esa letra (para
   H, L y R, mantén Mayúsculas).
-- R: repetir. H o F1: manual. L: idioma. Más y menos: velocidad.
+- R: repetir. H o F1: manual. F2: mostrar u ocultar las imágenes que no
+  parecen arrancables (ocultas por defecto). L: idioma. Más y menos: velocidad.
   Re Pág y Av Pág: volumen. Escape: menú normal de Ventoy.
 
 En el manual: flechas abajo y arriba, párrafo; derecha e izquierda, sección;
@@ -142,6 +143,7 @@ el teclado se guardan ahí.
     "remember_last": true,
     "other_drives": true,
     "hdmi_audio": true,
+    "show_unbootable": false,
     "aliases": {
         "/iso/Win11_24H2_Spanish_x64.iso": "Windows 11 para reinstalar"
     }
@@ -156,6 +158,8 @@ el teclado se guardan ahí.
 - `remember_last`: empezar en la última imagen elegida (`last_image`).
 - `other_drives`: buscar en otros discos (solo UEFI).
 - `hdmi_audio`: hablar también por HDMI o DisplayPort.
+- `show_unbootable`: mostrar también las imágenes que no parecen arrancables
+  (archivo incompleto, ISO sin arranque o formato no reconocido). F2 lo cambia.
 - `aliases`: nombre que se leerá para cada imagen. También se usan los
   `menu_alias` de `ventoy.json`.
 - `last_disk`: lo escribe el programa; es el último disco elegido.
