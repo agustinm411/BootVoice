@@ -3,6 +3,12 @@
 Formato: una sección por versión, la más nueva arriba. Las notas de cada
 publicación salen de aquí (`scripts/release-notes.sh`).
 
+## Sin publicar
+
+- Revisión rápida de cada imagen: lee el comienzo del archivo y avisa después
+  del nombre si está incompleta (descarga o copia cortada), si es una ISO sin
+  arranque o si el formato no corresponde. La imagen sigue en la lista.
+
 ## 0.0.1
 
 Primera versión. Incluye todo lo de 0.0.1-rc.1 y además:

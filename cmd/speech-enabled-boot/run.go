@@ -70,7 +70,7 @@ func (a *actions) Scan(key string) []images.Image {
 		}
 		a.log.Printf("otra unidad %s (%s, %s): %d imágenes", d.Dev, d.FS, d.UUID, len(found))
 		for _, im := range found {
-			out = append(out, images.Image{Path: images.DrivePath(d.UUID, im.Path)})
+			out = append(out, images.Image{Path: images.DrivePath(d.UUID, im.Path), Problem: im.Problem})
 		}
 	}
 	a.log.Printf("disco elegido: %s, %d imágenes", key, len(out))
@@ -283,7 +283,11 @@ func cmdRun(args []string) error {
 		sel.SetNotice("boot_failed")
 	}
 	for i, im := range sel.Images() {
-		log.Printf("%d. %s  [%s]", i+1, im.Name, im.Path)
+		if im.Problem != "" {
+			log.Printf("%d. %s  [%s]  aviso: %s", i+1, im.Name, im.Path, im.Problem)
+		} else {
+			log.Printf("%d. %s  [%s]", i+1, im.Name, im.Path)
+		}
 	}
 	sel.Start()
 

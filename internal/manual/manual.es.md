@@ -83,6 +83,14 @@ La voz dice cuántas imágenes encontró, las instrucciones y la imagen actual, 
 3. Pulsa Enter otra vez para confirmar. El equipo se reinicia y arranca esa imagen una sola vez.
 4. En el arranque siguiente vuelve Speech-Enabled Boot, en la última imagen elegida. Así, si un instalador reinicia el equipo, basta con Enter para volver a él.
 
+Speech-Enabled Boot revisa el comienzo de cada imagen. Si ve un problema, lo dice después del nombre:
+
+- "archivo incompleto, puede no arrancar": el archivo es más chico de lo que debería. Pasa cuando una descarga o una copia se cortó. Descárgala o cópiala de nuevo.
+- "no es arrancable": es una ISO de solo datos, sin arranque.
+- "formato no reconocido, puede estar dañado": el comienzo del archivo no es el de ese formato. Puede estar dañado o tener una extensión equivocada.
+
+La imagen sigue en la lista y puedes elegirla igual. Si no hay aviso, la imagen igual puede estar dañada en otra parte: la revisión solo lee el comienzo del archivo.
+
 ## Teclas
 
 - Flecha arriba y flecha abajo: moverse por la lista.
@@ -187,6 +195,7 @@ Si un nombre se oye mal, ponle un nombre propio en aliases.
 ## Solución de problemas
 
 - El equipo arranca Windows u otro sistema en lugar de la memoria: elige la memoria en el menú de arranque del equipo. En BIOS tradicional, el equipo debe tener la memoria primera en el orden de arranque.
+- Una imagen tiene un aviso después del nombre, como "archivo incompleto": mira la sección "Elegir y arrancar una imagen".
 - Elegiste una imagen y vuelve Speech-Enabled Boot con el aviso "no se pudo arrancar la imagen elegida": la imagen puede estar dañada. Cópiala de nuevo a la memoria. Si el aviso habla de que el arranque no puede escribir en la memoria, formatea la memoria con exFAT, el formato normal de Ventoy, usando Ventoy.
 - La voz dice "No encuentro la memoria Ventoy": la memoria se desconectó o el equipo no la reconoce. Vuelve a conectarla en otro puerto, de preferencia directo al equipo.
 - No aparece un disco en la pregunta: el disco no tiene un sistema de archivos que Ventoy pueda leer, está cifrado, o el equipo arrancó en BIOS tradicional.

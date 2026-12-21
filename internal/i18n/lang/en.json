@@ -5,6 +5,9 @@
     "messages": {
         "local_disk": "Start from the internal disk",
         "other_drive": "on another disk",
+        "img_truncated": "incomplete file, may not start",
+        "img_not_bootable": "not bootable",
+        "img_unknown": "unrecognized format, may be damaged",
         "oneshot_failed": "Warning: the chosen image could not be started, because the boot loader cannot write to this drive. Format the drive's partition with exFAT, Ventoy's usual format.",
         "boot_failed": "Warning: the chosen image could not be started. If it happens again, copy the image to the drive again: it may be damaged.",
         "welcome": "Speech-Enabled Boot, spoken image selector.",

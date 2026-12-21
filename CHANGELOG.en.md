@@ -3,6 +3,12 @@
 One section per version, newest first. Release notes are taken from here
 and from CHANGELOG.md (`scripts/release-notes.sh`).
 
+## Unreleased
+
+- Quick check of each image: reads the start of the file and warns after the
+  name if it is incomplete (cut-off download or copy), an ISO with no boot
+  loader, or not in the expected format. The image stays in the list.
+
 ## 0.0.1
 
 First version. Includes everything in 0.0.1-rc.1, plus:

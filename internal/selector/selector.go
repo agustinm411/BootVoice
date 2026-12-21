@@ -207,6 +207,11 @@ func (s *Selector) nameImages() {
 		if _, _, other := images.ParseDrivePath(s.imgs[i].Path); other {
 			s.imgs[i].Name += ", " + s.t("other_drive")
 		}
+		// Aviso de la revisión de la cabecera: se oye al recorrer la lista y
+		// en la confirmación.
+		if p := s.imgs[i].Problem; p != "" {
+			s.imgs[i].Name += ", " + s.t("img_"+p)
+		}
 	}
 }
 

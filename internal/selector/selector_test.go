@@ -515,3 +515,35 @@ func TestOtherDrive(t *testing.T) {
 		t.Fatal(act.booted)
 	}
 }
+
+// El aviso de la revisión de la imagen se dice después del nombre, también
+// en la confirmación y en inglés.
+func TestImageProblem(t *testing.T) {
+	cat, err := i18n.Load("")
+	if err != nil {
+		t.Fatal(err)
+	}
+	c := config.Default()
+	c.LocalDisk = false
+	imgs := []images.Image{{Path: "/iso/alpha.iso", Problem: images.Truncated}, {Path: "/iso/beta.iso"}}
+	out, act := &fakeOut{}, &fakeAct{}
+	s := New(cat, c, imgs, nil, out, act)
+	s.Start()
+	if !strings.HasSuffix(out.last(), "1 de 2, Alpha, archivo incompleto, puede no arrancar") {
+		t.Fatal(out.last())
+	}
+	s.Handle(ck(keys.Enter))
+	if !strings.HasPrefix(out.last(), "¿Arrancar Alpha, archivo incompleto, puede no arrancar?") {
+		t.Fatal(out.last())
+	}
+	s.Handle(ck(keys.Esc))
+	s.Handle(ck(keys.Down))
+	if out.last() != "2 de 2, Beta" {
+		t.Fatal(out.last())
+	}
+	s.Handle(rk('l'))
+	s.Handle(ck(keys.Up))
+	if out.last() != "1 of 2, Alpha, incomplete file, may not start" {
+		t.Fatal(out.last())
+	}
+}

@@ -5,6 +5,9 @@
     "messages": {
         "local_disk": "Arrancar desde el disco interno",
         "other_drive": "en otro disco",
+        "img_truncated": "archivo incompleto, puede no arrancar",
+        "img_not_bootable": "no es arrancable",
+        "img_unknown": "formato no reconocido, puede estar dañado",
         "oneshot_failed": "Atención: no se pudo arrancar la imagen elegida, porque el arranque no puede escribir en esta memoria. Formatea la partición de la memoria con exFAT, el formato normal de Ventoy.",
         "boot_failed": "Atención: no se pudo arrancar la imagen elegida. Si se repite, copia de nuevo la imagen a la memoria: puede estar dañada.",
         "welcome": "Speech-Enabled Boot, selector hablado de imágenes.",

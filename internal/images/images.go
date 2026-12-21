@@ -15,6 +15,9 @@ import (
 type Image struct {
 	Path string // ruta desde la raíz de la partición, con "/" inicial (formato Ventoy)
 	Name string // texto que se lee en voz alta
+	// Problem es el problema que se vio en la cabecera del archivo
+	// (Truncated, NotBootable, Unknown) o "" si ninguno. Ver Check.
+	Problem string
 }
 
 // Options controla la búsqueda.
@@ -101,7 +104,7 @@ func Scan(root string, opt Options) ([]Image, error) {
 		if !exts[ext] || (ext == ".efi" && (!opt.UEFI || opt.Other)) {
 			return nil
 		}
-		out = append(out, Image{Path: vpath})
+		out = append(out, Image{Path: vpath, Problem: Check(p)})
 		return nil
 	})
 	sort.SliceStable(out, func(i, j int) bool {

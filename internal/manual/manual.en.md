@@ -83,6 +83,14 @@ The voice says how many images it found, the instructions and the current image,
 3. Press Enter again to confirm. The computer restarts and starts that image once.
 4. On the next start, Speech-Enabled Boot comes back, on the last image chosen. So if an installer restarts the computer, just press Enter to return to it.
 
+Speech-Enabled Boot checks the start of each image. If it sees a problem, it says so after the name:
+
+- "incomplete file, may not start": the file is smaller than it should be. This happens when a download or a copy was cut off. Download or copy it again.
+- "not bootable": it is a data-only ISO, with no boot loader.
+- "unrecognized format, may be damaged": the start of the file is not that of its format. It may be damaged or have the wrong extension.
+
+The image stays in the list and you can still choose it. If there is no warning, the image may still be damaged elsewhere: the check only reads the start of the file.
+
 ## Keys
 
 - Up arrow and down arrow: move through the list.
@@ -187,6 +195,7 @@ If a name sounds wrong, give it a custom name in aliases.
 ## Troubleshooting
 
 - The computer starts Windows or another system instead of the drive: choose the drive in the computer's boot menu. In legacy BIOS, the computer must have the drive first in the boot order.
+- An image has a warning after its name, such as "incomplete file": see the section "Choose and start an image".
 - You chose an image and Speech-Enabled Boot comes back with the warning "the chosen image could not be started": the image may be damaged. Copy it to the drive again. If the warning says the boot loader cannot write to the drive, format the drive with exFAT, Ventoy's usual format, using Ventoy.
 - The voice says "I cannot find the Ventoy drive": the drive was unplugged or the computer does not recognize it. Plug it into another port, preferably directly on the computer.
 - A disk does not appear in the question: it has no file system Ventoy can read, it is encrypted, or the computer started in legacy BIOS.
